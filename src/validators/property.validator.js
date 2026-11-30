@@ -39,7 +39,44 @@ const createPropertySchema = Joi.object({
 const updatePropertySchema = Joi.object(propertyFields)
   .min(1);
 
+const propertySearchSchema = Joi.object({
+  state: Joi.string().trim().max(100),
+  lga: Joi.string().trim().max(100),
+  area: Joi.string().trim().max(150),
+  property_type: Joi.string().trim().max(80),
+  min_rent: Joi.number().min(0),
+  max_rent: Joi.number().positive(),
+  bedrooms: Joi.number().integer().min(0).max(50),
+  page: Joi.number().integer().min(1).default(1),
+  limit: Joi.number().integer().min(1).max(50).default(20),
+}).custom((value, helpers) => {
+  if (
+    value.min_rent !== undefined &&
+    value.max_rent !== undefined &&
+    value.min_rent > value.max_rent
+  ) {
+    return helpers.error("any.invalid");
+  }
+
+  return value;
+}).messages({
+  "any.invalid": "Minimum rent cannot exceed maximum rent.",
+});
+
+const updatePropertyStatusSchema = Joi.object({
+  status: Joi.string()
+    .valid("draft", "available", "unavailable", "rented", "deactivated")
+    .required(),
+});
+
+const propertyIdSchema = Joi.object({
+  id: Joi.string().guid({ version: ["uuidv4", "uuidv5"] }).required(),
+});
+
 module.exports = {
   createPropertySchema,
   updatePropertySchema,
+  propertySearchSchema,
+  updatePropertyStatusSchema,
+  propertyIdSchema,
 };
