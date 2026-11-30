@@ -50,7 +50,7 @@ const uploadPropertyImages = async (files) => {
   const uploadedImages = [];
 
   try {
-    // Sequential uploads make cleanup predictable if one fails.
+    
     for (const file of files) {
       const uploaded = await uploadSingleImage(file);
       uploadedImages.push(uploaded);
@@ -58,7 +58,7 @@ const uploadPropertyImages = async (files) => {
 
     return uploadedImages;
   } catch (error) {
-    // Remove images uploaded successfully before the failure.
+    
     await Promise.allSettled(
       uploadedImages.map((image) =>
         deletePropertyImage(image.public_id)
