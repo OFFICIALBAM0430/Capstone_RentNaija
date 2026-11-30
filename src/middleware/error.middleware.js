@@ -9,6 +9,7 @@ const errorMiddleware = (err, req, res, next) => {
       statusCode >= 500
         ? "Internal server error"
         : err.message,
+    ...(err.errors && { errors: err.errors }),
   });
 };
 
