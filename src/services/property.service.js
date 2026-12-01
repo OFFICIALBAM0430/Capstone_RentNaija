@@ -33,6 +33,12 @@ const listProperties = async (filters) => {
   return { properties, pagination: { page, limit, total: Number(count), total_pages: Math.ceil(Number(count) / limit) } };
 };
 
+const listMyProperties = async (userId) => {
+  return db("properties")
+    .where({ owner_id: userId })
+    .orderBy("created_at", "desc");
+};
+
 const getProperty = async (id) => {
   const property = await db("properties")
     .leftJoin("lister_profiles", function () {
@@ -94,4 +100,4 @@ const deleteProperty = async (id, user) => {
   await db("properties").where({ id }).update({ status: "deactivated", updated_at: db.fn.now() });
 };
 
-module.exports = { listProperties, getProperty, createProperty, updateProperty, updatePropertyStatus, deleteProperty };
+module.exports = { listProperties, listMyProperties, getProperty, createProperty, updateProperty, updatePropertyStatus, deleteProperty };
