@@ -1,86 +1,129 @@
-const db = require('../config/database');
-const ApiError = require('../utils/ApiError');
+
+const db = require("../config/database");
+const ApiError = require("../utils/ApiError");
+
+const AUTHORITY_ROLES = ["landlord", "agent"];
 
 const submitVerificationRequest = async (
   userId,
-  { document_type, evidence_url, submission_notes }
+  {
+    identity_document_type,
+    identity_evidence_url,
+    document_type,
+    authority_document_type,
+    evidence_url,
+    submission_notes,
+  }
 ) => {
-  const user = await db('users').where({ id: userId }).first();
+  const user = await db("users").where({ id: userId }).first();
 
   if (!user) {
-    throw new ApiError('User not found', 404);
+    throw new ApiError(404, "User not found.");
   }
 
-  if (!['landlord', 'agent'].includes(user.role)) {
-    throw new ApiError('Only landlords and authorised agents can request verification', 403);
+  if (user.role === "admin") {
+    throw new ApiError(
+      403,
+      "Administrator verification is handled through the controlled admin process."
+    );
   }
 
-  if (user.verification_status === 'verified') {
-    throw new ApiError('Your account is already verified', 400);
+  if (user.verification_status === "verified") {
+    throw new ApiError(400, "Your account is already verified.");
   }
 
-  const existingPending = await db('verification_requests')
-    .where({ user_id: userId, status: 'pending' })
+  if (!identity_document_type || !identity_evidence_url) {
+    throw new ApiError(
+      400,
+      "Identity document type and identity evidence are required."
+    );
+  }
+
+  const requiresAuthorityEvidence = AUTHORITY_ROLES.includes(user.role);
+
+  if (
+    requiresAuthorityEvidence &&
+    (!document_type || !authority_document_type || !evidence_url)
+  ) {
+    throw new ApiError(
+      400,
+      "Landlords and agents must provide authority document details and evidence."
+    );
+  }
+
+  const existingPending = await db("verification_requests")
+    .where({ user_id: userId, status: "pending" })
     .first();
 
   if (existingPending) {
-    throw new ApiError('You already have a verification request pending review', 409);
+    throw new ApiError(
+      409,
+      "You already have a verification request pending review."
+    );
   }
 
-  const createdRequest = await db.transaction(async (trx) => {
-    const [request] = await trx('verification_requests')
+  return db.transaction(async (trx) => {
+    const [request] = await trx("verification_requests")
       .insert({
         user_id: userId,
-        document_type,
-        evidence_url,
+        identity_document_type,
+        identity_evidence_url,
+        document_type: requiresAuthorityEvidence ? document_type : null,
+        authority_document_type: requiresAuthorityEvidence
+          ? authority_document_type
+          : null,
+        evidence_url: requiresAuthorityEvidence ? evidence_url : null,
         submission_notes: submission_notes || null,
-        status: 'pending',
+        status: "pending",
       })
       .returning([
-        'id',
-        'user_id',
-        'document_type',
-        'status',
-        'submission_notes',
-        'created_at',
+        "id",
+        "user_id",
+        "identity_document_type",
+        "authority_document_type",
+        "document_type",
+        "status",
+        "submission_notes",
+        "created_at",
       ]);
 
-    await trx('users')
+    await trx("users")
       .where({ id: userId })
       .update({
-        verification_status: 'pending',
+        verification_status: "pending",
         updated_at: trx.fn.now(),
       });
 
     return request;
   });
-
-  return createdRequest;
 };
 
 const getVerificationStatus = async (userId) => {
-  const user = await db('users')
-    .select('id', 'role', 'verification_status')
+  const user = await db("users")
+    .select("id", "role", "verification_status")
     .where({ id: userId })
     .first();
 
   if (!user) {
-    throw new ApiError('User not found', 404);
+    throw new ApiError(404, "User not found.");
   }
 
-  const latestRequest = await db('verification_requests')
+  const latestRequest = await db("verification_requests")
     .select(
-      'id',
-      'document_type',
-      'status',
-      'submission_notes',
-      'admin_notes',
-      'reviewed_at',
-      'created_at'
+      "id",
+      "identity_document_type",
+      "authority_document_type",
+      "document_type",
+      "status",
+      "submission_notes",
+      "admin_notes",
+      "reviewed_at",
+      "created_at"
     )
     .where({ user_id: userId })
-    .orderBy('created_at', 'desc')
+    .orderBy("created_at", "desc")
     .first();
+
 
   return {
     verification_status: user.verification_status,
