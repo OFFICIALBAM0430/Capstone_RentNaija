@@ -4,7 +4,23 @@ const ApiError = require("../utils/ApiError");
 const listProperties = async (filters) => {
   const { state, lga, area, property_type, min_rent, max_rent, bedrooms, page = 1, limit = 20 } = filters;
   const query = db("properties").where("status", "available")
-    .select("id", "title", "description", "property_type", "state", "lga", "area", "rent_amount", "rent_period", "bedrooms", "bathrooms", "amenities", "extra_fees", "created_at");
+    .leftJoin("lister_profiles", function () {
+      this.on("properties.owner_id", "=", "lister_profiles.user_id")
+        .andOn("lister_profiles.approval_status", "=", db.raw("?", ["approved"]));
+    })
+    .select(
+      "properties.id", "properties.title", "properties.description",
+      "properties.property_type", "properties.state", "properties.lga",
+      "properties.area", "properties.rent_amount", "properties.rent_period",
+      "properties.bedrooms", "properties.bathrooms", "properties.amenities",
+      "properties.extra_fees", "properties.created_at",
+      "lister_profiles.id as lister_profile_id",
+      "lister_profiles.display_name as lister_display_name",
+      "lister_profiles.lister_type", "lister_profiles.business_name as lister_business_name",
+      "lister_profiles.bio as lister_bio",
+      "lister_profiles.contact_phone as lister_contact_phone",
+      "lister_profiles.contact_email as lister_contact_email"
+    );
   if (state) query.whereILike("state", state);
   if (lga) query.whereILike("lga", lga);
   if (area) query.whereILike("area", `%${area}%`);
@@ -18,7 +34,24 @@ const listProperties = async (filters) => {
 };
 
 const getProperty = async (id) => {
-  const property = await db("properties").where({ id }).where("status", "available").first();
+  const property = await db("properties")
+    .leftJoin("lister_profiles", function () {
+      this.on("properties.owner_id", "=", "lister_profiles.user_id")
+        .andOn("lister_profiles.approval_status", "=", db.raw("?", ["approved"]));
+    })
+    .select(
+      "properties.*",
+      "lister_profiles.id as lister_profile_id",
+      "lister_profiles.display_name as lister_display_name",
+      "lister_profiles.lister_type",
+      "lister_profiles.business_name as lister_business_name",
+      "lister_profiles.bio as lister_bio",
+      "lister_profiles.contact_phone as lister_contact_phone",
+      "lister_profiles.contact_email as lister_contact_email"
+    )
+    .where("properties.id", id)
+    .where("properties.status", "available")
+    .first();
   if (!property) throw new ApiError(404, "Property not found.");
   return property;
 };
