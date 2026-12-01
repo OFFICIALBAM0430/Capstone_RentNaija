@@ -11,10 +11,10 @@ const listVerificationRequests = async ({ page = 1, limit = 20, status }) => {
     query.where("verification_requests.status", status);
   }
 
-  const [{ count }] = await query.clone().count("verification_requests.id as count");
+  const [{ count }] = await query.clone()
+    .count("verification_requests.id as count");
 
-  const requests = await query
-    .clone()
+  const requests = await query.clone()
     .select(
       "verification_requests.id",
       "verification_requests.user_id",
@@ -57,8 +57,10 @@ const getVerificationRequest = async (requestId) => {
       "users.role",
       "verification_requests.identity_document_type",
       "verification_requests.identity_evidence_reference",
+      "verification_requests.identity_evidence_format",
       "verification_requests.authority_document_type",
       "verification_requests.authority_evidence_reference",
+      "verification_requests.authority_evidence_format",
       "verification_requests.status",
       "verification_requests.submission_notes",
       "verification_requests.admin_notes",
