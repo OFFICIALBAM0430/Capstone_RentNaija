@@ -1,0 +1,29 @@
+const asyncHandler = require("../utils/asyncHandler");
+const ApiResponse = require("../utils/ApiResponse");
+const propertyService = require("../services/property.service");
+
+const listProperties = asyncHandler(async (req, res) => {
+  const result = await propertyService.listProperties(req.validated?.query || req.query);
+  res.status(200).json(ApiResponse(200, "Properties retrieved successfully.", result));
+});
+const getProperty = asyncHandler(async (req, res) => {
+  const property = await propertyService.getProperty(req.params.id);
+  res.status(200).json(ApiResponse(200, "Property retrieved successfully.", property));
+});
+const createProperty = asyncHandler(async (req, res) => {
+  const property = await propertyService.createProperty(req.user, req.validated?.body || req.body);
+  res.status(201).json(ApiResponse(201, "Property listing created as draft.", property));
+});
+const updateProperty = asyncHandler(async (req, res) => {
+  const property = await propertyService.updateProperty(req.params.id, req.user, req.validated?.body || req.body);
+  res.status(200).json(ApiResponse(200, "Property listing updated successfully.", property));
+});
+const updatePropertyStatus = asyncHandler(async (req, res) => {
+  const property = await propertyService.updatePropertyStatus(req.params.id, req.user, (req.validated?.body || req.body).status);
+  res.status(200).json(ApiResponse(200, "Property listing status updated.", property));
+});
+const deleteProperty = asyncHandler(async (req, res) => {
+  await propertyService.deleteProperty(req.params.id, req.user);
+  res.status(200).json(ApiResponse(200, "Property listing deactivated successfully.", null));
+});
+module.exports = { listProperties, getProperty, createProperty, updateProperty, updatePropertyStatus, deleteProperty };
