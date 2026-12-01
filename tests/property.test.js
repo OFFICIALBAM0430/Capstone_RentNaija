@@ -1,5 +1,11 @@
 jest.mock("../src/config/database", () => {
-  const query = { where: jest.fn().mockReturnThis(), first: jest.fn(), insert: jest.fn(), update: jest.fn(), returning: jest.fn() };
+  const query = {
+    where: jest.fn().mockReturnThis(),
+    first: jest.fn(),
+    insert: jest.fn().mockReturnThis(),
+    update: jest.fn().mockReturnThis(),
+    returning: jest.fn(),
+  };
   const db = jest.fn(() => query);
   db.fn = { now: jest.fn(() => "NOW") };
   db.__query = query;
@@ -13,6 +19,8 @@ describe("property role and ownership permissions", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     db.__query.where.mockReturnThis();
+    db.__query.insert.mockReturnThis();
+    db.__query.update.mockReturnThis();
   });
 
   test.each(["seeker", "admin"])("rejects %s from creating a listing", async (role) => {
@@ -27,6 +35,7 @@ describe("property role and ownership permissions", () => {
 
   test("rejects an unverified agent", async () => {
     await expect(propertyService.createProperty({ id: "agent-1", role: "agent", verification_status: "unverified" }, { title: "A property listing" })).rejects.toMatchObject({ statusCode: 403 });
+    expect(db).not.toHaveBeenCalled();
   });
 
   test("rejects management of another user's listing", async () => {
