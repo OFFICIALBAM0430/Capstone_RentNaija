@@ -1,0 +1,65 @@
+const {
+  createListerProfileSchema,
+  updateListerProfileSchema,
+  reviewListerProfileSchema,
+  listerProfileIdSchema,
+  listListerProfilesSchema,
+} = require("../src/validators/lister-profile.validator");
+
+describe("Lister profile validation", () => {
+  const validProfile = {
+    display_name: "Adebayo Properties",
+    lister_type: "authorised_agent",
+    contact_phone: "+2348012345678",
+    contact_email: "contact@example.com",
+  };
+
+  test("accepts a valid authorised agent profile", () => {
+    expect(createListerProfileSchema.validate(validProfile).error).toBeUndefined();
+  });
+
+  test("accepts a valid landlord profile", () => {
+    expect(createListerProfileSchema.validate({
+      ...validProfile,
+      lister_type: "landlord",
+    }).error).toBeUndefined();
+  });
+
+  test("rejects property_manager and unsupported lister types", () => {
+    expect(createListerProfileSchema.validate({
+      ...validProfile,
+      lister_type: "property_manager",
+    }).error).toBeDefined();
+  });
+
+  test("requires display name and valid contact information", () => {
+    expect(createListerProfileSchema.validate({
+      ...validProfile,
+      display_name: "A",
+    }).error).toBeDefined();
+    expect(createListerProfileSchema.validate({
+      ...validProfile,
+      contact_email: "not-an-email",
+    }).error).toBeDefined();
+    expect(createListerProfileSchema.validate({
+      ...validProfile,
+      contact_phone: "123",
+    }).error).toBeDefined();
+  });
+
+  test("accepts partial updates and rejects empty updates", () => {
+    expect(updateListerProfileSchema.validate({ bio: "Experienced landlord" }).error).toBeUndefined();
+    expect(updateListerProfileSchema.validate({}).error).toBeDefined();
+  });
+
+  test("accepts only approved or rejected admin review decisions", () => {
+    expect(reviewListerProfileSchema.validate({ approval_status: "approved" }).error).toBeUndefined();
+    expect(reviewListerProfileSchema.validate({ approval_status: "pending" }).error).toBeDefined();
+  });
+
+  test("validates profile IDs and admin list filters", () => {
+    expect(listerProfileIdSchema.validate({ id: "550e8400-e29b-41d4-a716-446655440000" }).error).toBeUndefined();
+    expect(listListerProfilesSchema.validate({ page: 1, limit: 20, status: "pending" }).error).toBeUndefined();
+    expect(listListerProfilesSchema.validate({ status: "all" }).error).toBeDefined();
+  });
+});
