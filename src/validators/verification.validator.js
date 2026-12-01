@@ -19,6 +19,11 @@ const submitVerificationSchema = Joi.object({
     .max(255)
     .required(),
 
+  identity_evidence_format: Joi.string()
+    .lowercase()
+    .valid("jpg", "jpeg", "png", "pdf")
+    .required(),
+
   authority_document_type: Joi.string()
     .valid(
       "ownership_deed",
@@ -35,7 +40,15 @@ const submitVerificationSchema = Joi.object({
     .max(255)
     .allow(null, ""),
 
-  submission_notes: Joi.string().trim().max(1000).allow("", null),
+  authority_evidence_format: Joi.string()
+    .lowercase()
+    .valid("jpg", "jpeg", "png", "pdf")
+    .allow(null, ""),
+
+  submission_notes: Joi.string()
+    .trim()
+    .max(1000)
+    .allow("", null),
 });
 
 const updateProfileSchema = Joi.object({
