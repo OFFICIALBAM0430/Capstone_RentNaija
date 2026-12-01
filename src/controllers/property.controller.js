@@ -6,6 +6,10 @@ const listProperties = asyncHandler(async (req, res) => {
   const result = await propertyService.listProperties(req.validated?.query || req.query);
   res.status(200).json(ApiResponse(200, "Properties retrieved successfully.", result));
 });
+const listMyProperties = asyncHandler(async (req, res) => {
+  const properties = await propertyService.listMyProperties(req.user.id);
+  res.status(200).json(ApiResponse(200, "Your property listings retrieved successfully.", properties));
+});
 const getProperty = asyncHandler(async (req, res) => {
   const property = await propertyService.getProperty(req.params.id);
   res.status(200).json(ApiResponse(200, "Property retrieved successfully.", property));
@@ -26,4 +30,4 @@ const deleteProperty = asyncHandler(async (req, res) => {
   await propertyService.deleteProperty(req.params.id, req.user);
   res.status(200).json(ApiResponse(200, "Property listing deactivated successfully.", null));
 });
-module.exports = { listProperties, getProperty, createProperty, updateProperty, updatePropertyStatus, deleteProperty };
+module.exports = { listProperties, listMyProperties, getProperty, createProperty, updateProperty, updatePropertyStatus, deleteProperty };
