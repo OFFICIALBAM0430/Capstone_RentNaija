@@ -1,6 +1,7 @@
 jest.mock("../src/config/database", () => {
   const query = {
     where: jest.fn().mockReturnThis(),
+    orderBy: jest.fn(),
     first: jest.fn(),
     insert: jest.fn().mockReturnThis(),
     update: jest.fn().mockReturnThis(),
@@ -19,6 +20,7 @@ describe("property role and ownership permissions", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     db.__query.where.mockReturnThis();
+    db.__query.orderBy.mockReset();
     db.__query.insert.mockReturnThis();
     db.__query.update.mockReturnThis();
   });
@@ -41,6 +43,18 @@ describe("property role and ownership permissions", () => {
   test("rejects management of another user's listing", async () => {
     db.__query.first.mockResolvedValue({ id: "property-1", owner_id: "owner-2" });
     await expect(propertyService.updateProperty("property-1", { id: "owner-1", role: "landlord", verification_status: "verified" }, { title: "Changed title" })).rejects.toMatchObject({ statusCode: 403 });
+  });
+
+  test("returns only the authenticated lister's own listings, including drafts", async () => {
+    const expected = [{ id: "property-1", owner_id: "owner-1", status: "draft" }];
+    db.__query.orderBy.mockResolvedValue(expected);
+
+    const result = await propertyService.listMyProperties("owner-1");
+
+    expect(db).toHaveBeenCalledWith("properties");
+    expect(db.__query.where).toHaveBeenCalledWith({ owner_id: "owner-1" });
+    expect(db.__query.orderBy).toHaveBeenCalledWith("created_at", "desc");
+    expect(result).toEqual(expected);
   });
 
   test("creates a draft for a verified landlord", async () => {
