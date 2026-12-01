@@ -1,9 +1,11 @@
+
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
 const morgan = require("morgan");
 const rateLimit = require("express-rate-limit");
 
+const apiRoutes = require("./routes");
 const errorMiddleware = require("./middleware/error.middleware");
 const notFoundMiddleware = require("./middleware/not-found.middleware");
 
@@ -40,6 +42,7 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+app.use("/api/v1", apiRoutes);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);
