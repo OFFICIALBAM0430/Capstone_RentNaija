@@ -6,6 +6,13 @@ const authenticate = require("../middleware/auth.middleware");
 const documentController = require("../controllers/document.controller");
 const { uploadIdentityDocument } = require("../middleware/document-upload.middleware");
 
+const validate = require("../middleware/validate.middleware");
+const {
+  submitVerificationSchema,
+  updateProfileSchema,
+} = require("../validators/verification.validator");
+
+
 
 const router = express.Router();
 
@@ -21,5 +28,18 @@ router.post(
   uploadIdentityDocument,
   documentController.uploadIdentityDocument
 );
+
+router.patch(
+  "/me",
+  validate(updateProfileSchema),
+  userController.updateMyProfile
+);
+
+router.post(
+  "/me/verification",
+  validate(submitVerificationSchema),
+  userController.submitVerification
+);
+
 
 module.exports = router;
