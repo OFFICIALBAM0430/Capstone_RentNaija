@@ -64,8 +64,10 @@ const getPublicProfile = async (profileId) => {
     .where({ id: profileId, approval_status: "approved" })
     .first();
   if (!profile) throw new ApiError(404, "Approved lister profile not found.");
-  const account = await db("users").select("verification_status")
-    .where({ id: (await db("lister_profiles").select("user_id").where({ id: profileId }).first()).user_id })
+  const account = await db("users")
+    .join("lister_profiles", "users.id", "lister_profiles.user_id")
+    .select("users.verification_status")
+    .where("lister_profiles.id", profileId)
     .first();
   return {
     ...profile,
