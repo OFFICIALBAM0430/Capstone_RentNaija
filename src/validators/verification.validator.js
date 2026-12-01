@@ -1,4 +1,3 @@
-
 const Joi = require("joi");
 
 const submitVerificationSchema = Joi.object({
@@ -14,9 +13,13 @@ const submitVerificationSchema = Joi.object({
     )
     .required(),
 
-  identity_evidence_url: Joi.string().trim().min(5).max(500).required(),
+  identity_evidence_reference: Joi.string()
+    .trim()
+    .min(5)
+    .max(255)
+    .required(),
 
-  document_type: Joi.string()
+  authority_document_type: Joi.string()
     .valid(
       "ownership_deed",
       "authorisation_letter",
@@ -26,9 +29,11 @@ const submitVerificationSchema = Joi.object({
     )
     .allow(null),
 
-  authority_document_type: Joi.string().trim().max(80).allow(null, ""),
-
-  evidence_url: Joi.string().trim().min(5).max(500).allow(null, ""),
+  authority_evidence_reference: Joi.string()
+    .trim()
+    .min(5)
+    .max(255)
+    .allow(null, ""),
 
   submission_notes: Joi.string().trim().max(1000).allow("", null),
 });
