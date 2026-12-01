@@ -11,49 +11,78 @@ const submitVerificationRequest = async (userId, data) => {
   }
 
   if (user.role === "admin") {
-    throw new ApiError(403, "Administrator verification is handled through the controlled admin process.");
+    throw new ApiError(
+      403,
+      "Administrator verification is handled through the controlled admin process."
+    );
   }
 
   if (user.verification_status === "verified") {
     throw new ApiError(400, "Your account is already verified.");
   }
 
-  if (!data.identity_document_type || !data.identity_evidence_reference) {
-    throw new ApiError(400, "Identity document type and evidence reference are required.");
+  if (
+    !data.identity_document_type ||
+    !data.identity_evidence_reference ||
+    !data.identity_evidence_format
+  ) {
+    throw new ApiError(
+      400,
+      "Identity document type, reference and format are required."
+    );
   }
 
   const requiresAuthorityEvidence = AUTHORITY_ROLES.includes(user.role);
 
   if (
     requiresAuthorityEvidence &&
-    (!data.authority_document_type || !data.authority_evidence_reference)
+    (
+      !data.authority_document_type ||
+      !data.authority_evidence_reference ||
+      !data.authority_evidence_format
+    )
   ) {
     throw new ApiError(
       400,
-      "Landlords and agents must provide authority document details and evidence."
+      "Landlords and agents must provide authority document details, reference and format."
     );
   }
 
   const existingPending = await db("verification_requests")
-    .where({ user_id: userId, status: "pending" })
+    .where({
+      user_id: userId,
+      status: "pending",
+    })
     .first();
 
   if (existingPending) {
-    throw new ApiError(409, "You already have a verification request pending review.");
+    throw new ApiError(
+      409,
+      "You already have a verification request pending review."
+    );
   }
 
   return db.transaction(async (trx) => {
     const [request] = await trx("verification_requests")
       .insert({
         user_id: userId,
+
         identity_document_type: data.identity_document_type,
         identity_evidence_reference: data.identity_evidence_reference,
+        identity_evidence_format: data.identity_evidence_format,
+
         authority_document_type: requiresAuthorityEvidence
           ? data.authority_document_type
           : null,
+
         authority_evidence_reference: requiresAuthorityEvidence
           ? data.authority_evidence_reference
           : null,
+
+        authority_evidence_format: requiresAuthorityEvidence
+          ? data.authority_evidence_format
+          : null,
+
         submission_notes: data.submission_notes || null,
         status: "pending",
       })
