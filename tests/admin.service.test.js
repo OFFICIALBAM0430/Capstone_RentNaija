@@ -69,7 +69,7 @@ describe("administrator verification review", () => {
   });
 
   test("returns 404 when the request does not exist", async () => {
-    const mocks = makeTrx({ request: undefined });
+    const mocks = makeTrx({ request: null });
     db.transaction.mockImplementation((callback) => callback(mocks.trx));
 
     await expect(adminService.reviewVerificationRequest("missing", "admin-1", {
