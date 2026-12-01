@@ -11,12 +11,21 @@ const {
   submitVerificationSchema,
   updateProfileSchema,
 } = require("../validators/verification.validator");
+const documentController = require("../controllers/document.controller");
+const {
+  uploadIdentityDocument,
+} = require("../middleware/document-upload.middleware");
 
 
 
 const router = express.Router();
 
 router.use(authenticate);
+router.post(
+  "/me/verification/document",
+  uploadIdentityDocument,
+  documentController.uploadIdentityDocument
+);
 
 router.get("/me", userController.getMyProfile);
 router.patch("/me", userController.updateMyProfile);
