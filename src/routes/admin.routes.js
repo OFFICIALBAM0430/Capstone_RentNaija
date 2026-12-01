@@ -9,11 +9,16 @@ const {
   reviewVerificationSchema,
   listVerificationSchema,
 } = require("../validators/admin.validator");
+const adminDocumentController = require("../controllers/admin-document.controller");
 
 const router = express.Router();
 
 router.use(authenticate);
 router.use(authorizeRoles("admin"));
+router.get(
+  "/verification-requests/:id/documents/:purpose",
+  adminDocumentController.getVerificationDocument
+);
 
 router.get(
   "/verification-requests",
