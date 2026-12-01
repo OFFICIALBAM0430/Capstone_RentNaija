@@ -1,5 +1,8 @@
+
 const jwt = require("jsonwebtoken");
+
 const db = require("../config/database");
+const config = require("../config/environment");
 const ApiError = require("../utils/ApiError");
 
 const authenticate = async (req, res, next) => {
@@ -15,12 +18,12 @@ const authenticate = async (req, res, next) => {
     let decoded;
 
     try {
-      decoded = jwt.verify(token, process.env.JWT_SECRET);
+      decoded = jwt.verify(token, config.jwt.secret);
     } catch (error) {
       throw new ApiError(401, "Invalid or expired token.");
     }
 
-    const userId = decoded.userId || decoded.id || decoded.sub;
+    const userId = decoded.sub;
 
     if (!userId) {
       throw new ApiError(401, "Invalid authentication token.");
@@ -28,7 +31,16 @@ const authenticate = async (req, res, next) => {
 
     const user = await db("users")
       .where({ id: userId })
-      .select("id", "name", "email", "role", "is_active")
+      .select(
+        "id",
+        "first_name",
+        "last_name",
+        "email",
+        "phone",
+        "role",
+        "verification_status",
+        "is_active"
+      )
       .first();
 
     if (!user || !user.is_active) {
@@ -36,7 +48,6 @@ const authenticate = async (req, res, next) => {
     }
 
     req.user = user;
-
     next();
   } catch (error) {
     next(error);
