@@ -1,20 +1,9 @@
-
 const db = require("../config/database");
 const ApiError = require("../utils/ApiError");
 
 const AUTHORITY_ROLES = ["landlord", "agent"];
 
-const submitVerificationRequest = async (
-  userId,
-  {
-    identity_document_type,
-    identity_evidence_url,
-    document_type,
-    authority_document_type,
-    evidence_url,
-    submission_notes,
-  }
-) => {
+const submitVerificationRequest = async (userId, data) => {
   const user = await db("users").where({ id: userId }).first();
 
   if (!user) {
@@ -22,28 +11,22 @@ const submitVerificationRequest = async (
   }
 
   if (user.role === "admin") {
-    throw new ApiError(
-      403,
-      "Administrator verification is handled through the controlled admin process."
-    );
+    throw new ApiError(403, "Administrator verification is handled through the controlled admin process.");
   }
 
   if (user.verification_status === "verified") {
     throw new ApiError(400, "Your account is already verified.");
   }
 
-  if (!identity_document_type || !identity_evidence_url) {
-    throw new ApiError(
-      400,
-      "Identity document type and identity evidence are required."
-    );
+  if (!data.identity_document_type || !data.identity_evidence_reference) {
+    throw new ApiError(400, "Identity document type and evidence reference are required.");
   }
 
   const requiresAuthorityEvidence = AUTHORITY_ROLES.includes(user.role);
 
   if (
     requiresAuthorityEvidence &&
-    (!document_type || !authority_document_type || !evidence_url)
+    (!data.authority_document_type || !data.authority_evidence_reference)
   ) {
     throw new ApiError(
       400,
@@ -56,24 +39,22 @@ const submitVerificationRequest = async (
     .first();
 
   if (existingPending) {
-    throw new ApiError(
-      409,
-      "You already have a verification request pending review."
-    );
+    throw new ApiError(409, "You already have a verification request pending review.");
   }
 
   return db.transaction(async (trx) => {
     const [request] = await trx("verification_requests")
       .insert({
         user_id: userId,
-        identity_document_type,
-        identity_evidence_url,
-        document_type: requiresAuthorityEvidence ? document_type : null,
+        identity_document_type: data.identity_document_type,
+        identity_evidence_reference: data.identity_evidence_reference,
         authority_document_type: requiresAuthorityEvidence
-          ? authority_document_type
+          ? data.authority_document_type
           : null,
-        evidence_url: requiresAuthorityEvidence ? evidence_url : null,
-        submission_notes: submission_notes || null,
+        authority_evidence_reference: requiresAuthorityEvidence
+          ? data.authority_evidence_reference
+          : null,
+        submission_notes: data.submission_notes || null,
         status: "pending",
       })
       .returning([
@@ -81,7 +62,6 @@ const submitVerificationRequest = async (
         "user_id",
         "identity_document_type",
         "authority_document_type",
-        "document_type",
         "status",
         "submission_notes",
         "created_at",
@@ -113,7 +93,6 @@ const getVerificationStatus = async (userId) => {
       "id",
       "identity_document_type",
       "authority_document_type",
-      "document_type",
       "status",
       "submission_notes",
       "admin_notes",
@@ -123,7 +102,6 @@ const getVerificationStatus = async (userId) => {
     .where({ user_id: userId })
     .orderBy("created_at", "desc")
     .first();
-
 
   return {
     verification_status: user.verification_status,
