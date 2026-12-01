@@ -11,7 +11,8 @@
     "migrate:make": "knex migrate:make",
     "test": "jest --runInBand",
     "lint": "eslint .",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "admin:create": "node scripts/createAdmin.js"
   },
   "keywords": [],
   "author": "",
