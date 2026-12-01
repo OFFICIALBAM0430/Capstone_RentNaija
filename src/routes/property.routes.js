@@ -12,6 +12,7 @@ const {
 
 const router = express.Router();
 router.get("/", validate(propertySearchSchema, "query"), controller.listProperties);
+router.get("/mine", authenticate, controller.listMyProperties);
 router.get("/:id", validate(propertyIdSchema, "params"), controller.getProperty);
 router.post("/", authenticate, validate(createPropertySchema), controller.createProperty);
 router.patch("/:id", authenticate, validate(propertyIdSchema, "params"), validate(updatePropertySchema), controller.updateProperty);
