@@ -1,3 +1,5 @@
+jest.mock("../src/config/environment", () => ({ jwt: { secret: "test-secret-that-is-long-enough", expiresIn: "1h" } }));
+
 jest.mock("../src/config/database", () => {
   const query = {
     where: jest.fn().mockReturnThis(),
