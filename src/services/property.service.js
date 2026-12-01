@@ -18,7 +18,7 @@ const listProperties = async (filters) => {
 };
 
 const getProperty = async (id) => {
-  const property = await db("properties").where({ id }).whereNot("status", "deactivated").first();
+  const property = await db("properties").where({ id }).where("status", "available").first();
   if (!property) throw new ApiError(404, "Property not found.");
   return property;
 };
