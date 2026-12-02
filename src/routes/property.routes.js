@@ -1,6 +1,7 @@
 const express = require("express");
 const controller = require("../controllers/property.controller");
 const authenticate = require("../middleware/auth.middleware");
+const { uploadPropertyImages } = require("../middleware/upload.middleware");
 const validate = require("../middleware/validate.middleware");
 const {
   createPropertySchema,
@@ -15,6 +16,7 @@ router.get("/", validate(propertySearchSchema, "query"), controller.listProperti
 router.get("/mine", authenticate, controller.listMyProperties);
 router.get("/:id", validate(propertyIdSchema, "params"), controller.getProperty);
 router.post("/", authenticate, validate(createPropertySchema), controller.createProperty);
+router.post("/:id/images", authenticate, validate(propertyIdSchema, "params"), uploadPropertyImages, controller.uploadPropertyImages);
 router.patch("/:id", authenticate, validate(propertyIdSchema, "params"), validate(updatePropertySchema), controller.updateProperty);
 router.patch("/:id/status", authenticate, validate(propertyIdSchema, "params"), validate(updatePropertyStatusSchema), controller.updatePropertyStatus);
 router.delete("/:id", authenticate, validate(propertyIdSchema, "params"), controller.deleteProperty);
