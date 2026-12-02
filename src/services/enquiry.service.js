@@ -39,6 +39,7 @@ const updateEnquiry = async (id, user, data) => {
     return updated;
   }
   if (["landlord", "agent"].includes(user.role) && enquiry.lister_id === user.id) {
+    if (!data.lister_response || data.lister_response.trim().length < 2) throw new ApiError(422, "A response message is required.");
     if (enquiry.status === "closed") throw new ApiError(422, "Closed enquiries cannot be updated.");
     const [updated] = await db("enquiries").where({ id }).update({
       status: "responded", lister_response: data.lister_response,
