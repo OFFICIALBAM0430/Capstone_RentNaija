@@ -23,6 +23,12 @@ const uploadPropertyImages = asyncHandler(async (req, res) => {
   const images = await propertyImageService.uploadPropertyImages(req.params.id, req.user, req.files);
   res.status(201).json(ApiResponse(201, "Property photos uploaded successfully.", images));
 });
+const deletePropertyImage = asyncHandler(async (req, res) => {
+  const result = await propertyImageService.deletePropertyImage(
+    req.params.id, req.params.imageId, req.user
+  );
+  res.status(200).json(ApiResponse(200, "Property photo deleted successfully.", result));
+});
 const updateProperty = asyncHandler(async (req, res) => {
   const property = await propertyService.updateProperty(req.params.id, req.user, req.validated?.body || req.body);
   res.status(200).json(ApiResponse(200, "Property listing updated successfully.", property));
@@ -35,4 +41,4 @@ const deleteProperty = asyncHandler(async (req, res) => {
   await propertyService.deleteProperty(req.params.id, req.user);
   res.status(200).json(ApiResponse(200, "Property listing deactivated successfully.", null));
 });
-module.exports = { listProperties, listMyProperties, getProperty, createProperty, uploadPropertyImages, updateProperty, updatePropertyStatus, deleteProperty };
+module.exports = { listProperties, listMyProperties, getProperty, createProperty, uploadPropertyImages, deletePropertyImage, updateProperty, updatePropertyStatus, deleteProperty };
