@@ -57,12 +57,26 @@ describe("property role and ownership permissions", () => {
     expect(result).toEqual(expected);
   });
 
-  test("creates a draft for a verified landlord", async () => {
+  test("creates a draft for a verified landlord and serializes JSONB fields", async () => {
     const expected = { id: "property-1", owner_id: "owner-1", status: "draft" };
     db.__query.returning.mockResolvedValue([expected]);
-    const result = await propertyService.createProperty({ id: "owner-1", role: "landlord", verification_status: "verified" }, { title: "A property listing" });
+    const input = {
+      title: "A property listing",
+      amenities: ["Water supply", "Parking"],
+      extra_fees: [{ name: "Service charge", amount: 50000 }],
+    };
+    const result = await propertyService.createProperty(
+      { id: "owner-1", role: "landlord", verification_status: "verified" },
+      input
+    );
     expect(db).toHaveBeenCalledWith("properties");
-    expect(db.__query.insert).toHaveBeenCalledWith({ title: "A property listing", owner_id: "owner-1", status: "draft" });
+    expect(db.__query.insert).toHaveBeenCalledWith({
+      title: "A property listing",
+      amenities: JSON.stringify(["Water supply", "Parking"]),
+      extra_fees: JSON.stringify([{ name: "Service charge", amount: 50000 }]),
+      owner_id: "owner-1",
+      status: "draft",
+    });
     expect(result).toEqual(expected);
   });
 });
