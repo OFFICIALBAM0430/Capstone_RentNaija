@@ -50,7 +50,7 @@ describe("property role and ownership permissions", () => {
   });
 
   test("returns only the authenticated lister's own listings, including drafts", async () => {
-    const expected = [{ id: "property-1", owner_id: "owner-1", status: "draft" }];
+    const expected = [{ id: "property-1", owner_id: "owner-1", status: "draft", images: [] }];
     db.__query.orderBy.mockResolvedValue(expected);
 
     const result = await propertyService.listMyProperties("owner-1");
