@@ -11,7 +11,7 @@ const listMySeekerRequests = asyncHandler(async (req, res) => {
   res.status(200).json(ApiResponse(200, "Your accommodation requests retrieved successfully.", result));
 });
 const listSeekerRequests = asyncHandler(async (req, res) => {
-  const result = await service.listSeekerRequests(req.validated?.query || req.query);
+  const result = await service.listSeekerRequests(req.user, req.validated?.query || req.query);
   res.status(200).json(ApiResponse(200, "Accommodation requests retrieved successfully.", result));
 });
 const getSeekerRequest = asyncHandler(async (req, res) => {
