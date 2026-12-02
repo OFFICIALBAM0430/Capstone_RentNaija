@@ -24,10 +24,6 @@ const uploadPropertyImages = asyncHandler(async (req, res) => {
   res.status(201).json(ApiResponse(201, "Property photos uploaded successfully.", images));
 });
 const deletePropertyImage = asyncHandler(async (req, res) => {
-  const result = await propertyImageService.deletePropertyImage(req.params.id, req.params.imageId, req.user);
-  res.status(200).json(ApiResponse(200, "Property photo deleted successfully.", result));
-});
-const deletePropertyImage = asyncHandler(async (req, res) => {
   const result = await propertyImageService.deletePropertyImage(
     req.params.id, req.params.imageId, req.user
   );
