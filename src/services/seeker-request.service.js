@@ -16,7 +16,18 @@ const listMySeekerRequests = async (userId, filters = {}) => {
   return { requests, pagination: { page, limit, total: Number(count), total_pages: Math.ceil(Number(count) / limit) } };
 };
 
-const listSeekerRequests = async (filters = {}) => {
+const assertApprovedLister = async (user) => {
+  if (user.role === "admin") return;
+  if (!["landlord", "agent"].includes(user.role) || user.verification_status !== "verified") {
+    throw new ApiError(403, "Only verified landlords and authorised agents can browse seeker requests.");
+  }
+  const profile = await db("lister_profiles")
+    .where({ user_id: user.id, approval_status: "approved" }).first();
+  if (!profile) throw new ApiError(403, "Your lister profile must be approved to browse seeker requests.");
+};
+
+const listSeekerRequests = async (user, filters = {}) => {
+  await assertApprovedLister(user);
   const query = db("seeker_requests").join("users", "seeker_requests.seeker_id", "users.id")
     .where("seeker_requests.status", "open").where("users.is_active", true)
     .select("seeker_requests.id", "seeker_requests.property_type", "seeker_requests.state", "seeker_requests.lga",
@@ -38,6 +49,7 @@ const listSeekerRequests = async (filters = {}) => {
 };
 
 const getSeekerRequest = async (id, user) => {
+  if (["landlord", "agent"].includes(user.role)) await assertApprovedLister(user);
   const request = await db("seeker_requests").where({ id }).first();
   if (!request || (request.status !== "open" && request.seeker_id !== user.id)) throw new ApiError(404, "Accommodation request not found.");
   if (request.seeker_id !== user.id && !["landlord", "agent", "admin"].includes(user.role)) throw new ApiError(403, "You do not have permission to view this request.");
