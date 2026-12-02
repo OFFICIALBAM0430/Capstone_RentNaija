@@ -12,9 +12,7 @@ const propertyFields = {
   rent_period: Joi.string().trim().min(3).max(30),
   bedrooms: Joi.number().integer().min(0).max(50),
   bathrooms: Joi.number().integer().min(0).max(50),
-  amenities: Joi.array().items(
-    Joi.string().trim().max(80)
-  ).max(30),
+  amenities: Joi.array().items(Joi.string().trim().max(80)).max(30),
   extra_fees: Joi.array().items(
     Joi.object({
       name: Joi.string().trim().min(2).max(100).required(),
@@ -36,32 +34,32 @@ const createPropertySchema = Joi.object({
   rent_period: propertyFields.rent_period.required(),
 });
 
-const updatePropertySchema = Joi.object(propertyFields)
-  .min(1);
+const updatePropertySchema = Joi.object(propertyFields).min(1);
 
 const propertySearchSchema = Joi.object({
-  state: Joi.string().trim().max(100),
-  lga: Joi.string().trim().max(100),
-  area: Joi.string().trim().max(150),
-  property_type: Joi.string().trim().max(80),
+  state: Joi.string().trim().min(2).max(100),
+  lga: Joi.string().trim().min(2).max(100),
+  area: Joi.string().trim().min(2).max(150),
+  property_type: Joi.string().trim().min(2).max(80),
   min_rent: Joi.number().min(0),
-  max_rent: Joi.number().positive(),
+  max_rent: Joi.number().min(0),
   bedrooms: Joi.number().integer().min(0).max(50),
   page: Joi.number().integer().min(1).default(1),
   limit: Joi.number().integer().min(1).max(50).default(20),
-}).custom((value, helpers) => {
-  if (
-    value.min_rent !== undefined &&
-    value.max_rent !== undefined &&
-    value.min_rent > value.max_rent
-  ) {
-    return helpers.error("any.invalid");
-  }
-
-  return value;
-}).messages({
-  "any.invalid": "Minimum rent cannot exceed maximum rent.",
-});
+})
+  .custom((value, helpers) => {
+    if (
+      value.min_rent !== undefined &&
+      value.max_rent !== undefined &&
+      value.min_rent > value.max_rent
+    ) {
+      return helpers.error("any.invalid");
+    }
+    return value;
+  })
+  .messages({
+    "any.invalid": "Minimum rent cannot exceed maximum rent.",
+  });
 
 const updatePropertyStatusSchema = Joi.object({
   status: Joi.string()
