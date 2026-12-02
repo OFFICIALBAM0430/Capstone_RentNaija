@@ -1,10 +1,7 @@
 const Joi = require("joi");
 
 const reviewVerificationSchema = Joi.object({
-  status: Joi.string()
-    .valid("approved", "rejected")
-    .required(),
-
+  status: Joi.string().valid("approved", "rejected").required(),
   admin_notes: Joi.when("status", {
     is: "rejected",
     then: Joi.string().trim().min(5).max(1000).required(),
@@ -18,7 +15,12 @@ const listVerificationSchema = Joi.object({
   status: Joi.string().valid("pending", "approved", "rejected"),
 });
 
-module.exports = {
-  reviewVerificationSchema,
-  listVerificationSchema,
-};
+const verifyAccountSchema = Joi.object({
+  reason: Joi.string().trim().min(5).max(500).required(),
+});
+
+const adminUserIdSchema = Joi.object({
+  userId: Joi.string().uuid().required(),
+});
+
+module.exports = { reviewVerificationSchema, listVerificationSchema, verifyAccountSchema, adminUserIdSchema };
