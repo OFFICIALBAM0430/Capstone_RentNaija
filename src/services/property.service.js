@@ -1,5 +1,12 @@
 const db = require("../config/database");
 const ApiError = require("../utils/ApiError");
+const propertyImageService = require("./property-image.service");
+
+const attachPropertyImages = async (properties) => {
+  if (!properties.length) return properties;
+  const imagesByProperty = await propertyImageService.listImagesByPropertyIds(properties.map((property) => property.id));
+  return properties.map((property) => ({ ...property, images: imagesByProperty[property.id] || [] }));
+};
 
 const listProperties = async (filters) => {
   const { state, lga, area, property_type, min_rent, max_rent, bedrooms, page = 1, limit = 20 } = filters;
@@ -29,14 +36,14 @@ const listProperties = async (filters) => {
   if (max_rent !== undefined) query.where("rent_amount", "<=", max_rent);
   if (bedrooms !== undefined) query.where("bedrooms", ">=", bedrooms);
   const [{ count }] = await Promise.all([query.clone().clearSelect().clearOrder().count("* as count")]);
-  const properties = await query.orderBy("created_at", "desc").limit(limit).offset((page - 1) * limit);
+  const rows = await query.orderBy("created_at", "desc").limit(limit).offset((page - 1) * limit);
+  const properties = await attachPropertyImages(rows);
   return { properties, pagination: { page, limit, total: Number(count), total_pages: Math.ceil(Number(count) / limit) } };
 };
 
 const listMyProperties = async (userId) => {
-  return db("properties")
-    .where({ owner_id: userId })
-    .orderBy("created_at", "desc");
+  const properties = await db("properties").where({ owner_id: userId }).orderBy("created_at", "desc");
+  return attachPropertyImages(properties);
 };
 
 const getProperty = async (id) => {
@@ -59,7 +66,8 @@ const getProperty = async (id) => {
     .where("properties.status", "available")
     .first();
   if (!property) throw new ApiError(404, "Property not found.");
-  return property;
+  const imagesByProperty = await propertyImageService.listImagesByPropertyIds([id]);
+  return { ...property, images: imagesByProperty[id] || [] };
 };
 
 const assertOwner = async (id, userId) => {
@@ -77,9 +85,7 @@ const assertVerifiedPublisher = (user) => {
 const serializePropertyJsonFields = (data) => {
   const payload = { ...data };
   for (const field of ["amenities", "extra_fees"]) {
-    if (Array.isArray(payload[field])) {
-      payload[field] = JSON.stringify(payload[field]);
-    }
+    if (Array.isArray(payload[field])) payload[field] = JSON.stringify(payload[field]);
   }
   return payload;
 };
