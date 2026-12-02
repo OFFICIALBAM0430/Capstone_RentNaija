@@ -12,16 +12,12 @@ const propertyFields = {
   rent_period: Joi.string().trim().min(3).max(30),
   bedrooms: Joi.number().integer().min(0).max(50),
   bathrooms: Joi.number().integer().min(0).max(50),
-  amenities: Joi.array().items(
-    Joi.string().trim().max(80)
-  ).max(30),
-  extra_fees: Joi.array().items(
-    Joi.object({
-      name: Joi.string().trim().min(2).max(100).required(),
-      amount: Joi.number().min(0).required(),
-      description: Joi.string().trim().max(300).allow("", null),
-    })
-  ).max(30),
+  amenities: Joi.array().items(Joi.string().trim().max(80)).max(30),
+  extra_fees: Joi.array().items(Joi.object({
+    name: Joi.string().trim().min(2).max(100).required(),
+    amount: Joi.number().min(0).required(),
+    description: Joi.string().trim().max(300).allow("", null),
+  })).max(30),
 };
 
 const createPropertySchema = Joi.object({
@@ -36,8 +32,7 @@ const createPropertySchema = Joi.object({
   rent_period: propertyFields.rent_period.required(),
 });
 
-const updatePropertySchema = Joi.object(propertyFields)
-  .min(1);
+const updatePropertySchema = Joi.object(propertyFields).min(1);
 
 const propertySearchSchema = Joi.object({
   state: Joi.string().trim().max(100),
@@ -47,30 +42,26 @@ const propertySearchSchema = Joi.object({
   min_rent: Joi.number().min(0),
   max_rent: Joi.number().positive(),
   bedrooms: Joi.number().integer().min(0).max(50),
+  bathrooms: Joi.number().integer().min(0).max(50),
   page: Joi.number().integer().min(1).default(1),
   limit: Joi.number().integer().min(1).max(50).default(20),
 }).custom((value, helpers) => {
-  if (
-    value.min_rent !== undefined &&
-    value.max_rent !== undefined &&
-    value.min_rent > value.max_rent
-  ) {
-    return helpers.error("any.invalid");
-  }
-
+  if (value.min_rent !== undefined && value.max_rent !== undefined &&
+      value.min_rent > value.max_rent) return helpers.error("any.invalid");
   return value;
-}).messages({
-  "any.invalid": "Minimum rent cannot exceed maximum rent.",
-});
+}).messages({ "any.invalid": "Minimum rent cannot exceed maximum rent." });
 
 const updatePropertyStatusSchema = Joi.object({
-  status: Joi.string()
-    .valid("draft", "available", "unavailable", "rented", "deactivated")
-    .required(),
+  status: Joi.string().valid("draft", "available", "unavailable", "rented", "deactivated").required(),
 });
 
 const propertyIdSchema = Joi.object({
   id: Joi.string().guid({ version: ["uuidv4", "uuidv5"] }).required(),
+});
+
+const propertyImageParamsSchema = Joi.object({
+  id: Joi.string().guid({ version: ["uuidv4", "uuidv5"] }).required(),
+  imageId: Joi.string().guid({ version: ["uuidv4", "uuidv5"] }).required(),
 });
 
 module.exports = {
@@ -79,4 +70,5 @@ module.exports = {
   propertySearchSchema,
   updatePropertyStatusSchema,
   propertyIdSchema,
+  propertyImageParamsSchema,
 };
