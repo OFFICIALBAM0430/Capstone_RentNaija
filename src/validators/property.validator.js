@@ -15,7 +15,7 @@ const propertyFields = {
   amenities: Joi.array().items(Joi.string().trim().max(80)).max(30),
   extra_fees: Joi.array().items(Joi.object({
     name: Joi.string().trim().min(2).max(100).required(),
-    amount: Joi.number().min(0).required(),
+    amount: Joi.number().min(0).allow(null),
     description: Joi.string().trim().max(300).allow("", null),
   })).max(30),
 };
