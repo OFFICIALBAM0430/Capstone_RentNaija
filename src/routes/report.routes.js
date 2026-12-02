@@ -1,0 +1,10 @@
+const express = require("express");
+const controller = require("../controllers/report.controller");
+const authenticate = require("../middleware/auth.middleware");
+const validate = require("../middleware/validate.middleware");
+const { createReportSchema } = require("../validators/report.validator");
+const router = express.Router();
+router.use(authenticate);
+router.post("/", validate(createReportSchema), controller.create);
+router.get("/mine", controller.listMine);
+module.exports = router;
