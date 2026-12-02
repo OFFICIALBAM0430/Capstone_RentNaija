@@ -13,36 +13,6 @@ jest.mock("../src/config/database", () => {
   db.fn = { now: jest.fn(() => "NOW") };
   db.__query = query;
   return db;
-  test("updates rent and fee disclosures while preserving unknown fee amounts", async () => {
-    const owner = { id: "property-1", owner_id: "owner-1" };
-    const updated = {
-      id: "property-1",
-      rent_amount: 3000000,
-      rent_period: "yearly",
-      extra_fees: [{ name: "Service charge" }],
-    };
-    db.__query.first.mockResolvedValue(owner);
-    db.__query.returning.mockResolvedValue([updated]);
-
-    const result = await propertyService.updateProperty(
-      "property-1",
-      { id: "owner-1", role: "landlord", verification_status: "verified" },
-      {
-        rent_amount: 3000000,
-        rent_period: "yearly",
-        extra_fees: [{ name: "Service charge" }],
-      }
-    );
-
-    expect(db.__query.update).toHaveBeenCalledWith({
-      rent_amount: 3000000,
-      rent_period: "yearly",
-      extra_fees: JSON.stringify([{ name: "Service charge" }]),
-      updated_at: "NOW",
-    });
-    expect(result).toEqual(updated);
-  });
-
 });
 
 const db = require("../src/config/database");
@@ -91,7 +61,7 @@ describe("property role and ownership permissions", () => {
     expect(result).toEqual(expected);
   });
 
-  test("creates a draft for a verified landlord and serializes JSONB fields", async () => {
+  test("creates a draft and persists rent and known or unknown fee disclosures", async () => {
     const expected = { id: "property-1", owner_id: "owner-1", status: "draft" };
     db.__query.returning.mockResolvedValue([expected]);
     const input = {
@@ -108,6 +78,7 @@ describe("property role and ownership permissions", () => {
       { id: "owner-1", role: "landlord", verification_status: "verified" },
       input
     );
+
     expect(db).toHaveBeenCalledWith("properties");
     expect(db.__query.insert).toHaveBeenCalledWith({
       title: "A property listing",
@@ -122,5 +93,35 @@ describe("property role and ownership permissions", () => {
       status: "draft",
     });
     expect(result).toEqual(expected);
+  });
+
+  test("updates rent and fee disclosures while preserving unknown fee amounts", async () => {
+    const owner = { id: "property-1", owner_id: "owner-1" };
+    const updated = {
+      id: "property-1",
+      rent_amount: 3000000,
+      rent_period: "yearly",
+      extra_fees: [{ name: "Service charge" }],
+    };
+    db.__query.first.mockResolvedValue(owner);
+    db.__query.returning.mockResolvedValue([updated]);
+
+    const result = await propertyService.updateProperty(
+      "property-1",
+      { id: "owner-1", role: "landlord", verification_status: "verified" },
+      {
+        rent_amount: 3000000,
+        rent_period: "yearly",
+        extra_fees: [{ name: "Service charge" }],
+      }
+    );
+
+    expect(db.__query.update).toHaveBeenCalledWith({
+      rent_amount: 3000000,
+      rent_period: "yearly",
+      extra_fees: JSON.stringify([{ name: "Service charge" }]),
+      updated_at: "NOW",
+    });
+    expect(result).toEqual(updated);
   });
 });
