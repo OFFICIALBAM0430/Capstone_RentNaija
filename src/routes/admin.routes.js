@@ -7,6 +7,8 @@ const validate = require("../middleware/validate.middleware");
 const { reviewVerificationSchema, listVerificationSchema, verifyAccountSchema, adminUserIdSchema } = require("../validators/admin.validator");
 const { reviewListerProfileSchema, listerProfileIdSchema, listListerProfilesSchema } = require("../validators/lister-profile.validator");
 const adminDocumentController = require("../controllers/admin-document.controller");
+const reportController = require("../controllers/report.controller");
+const { reportIdSchema, reportListSchema, reviewReportSchema } = require("../validators/report.validator");
 
 const router = express.Router();
 router.use(authenticate);
@@ -17,6 +19,8 @@ router.get("/verification-requests/:id/documents/:purpose", adminDocumentControl
 router.get("/verification-requests", validate(listVerificationSchema, "query"), adminController.listVerificationRequests);
 router.get("/verification-requests/:id", adminController.getVerificationRequest);
 router.patch("/verification-requests/:id", validate(reviewVerificationSchema), adminController.reviewVerificationRequest);
+router.get("/reports", validate(reportListSchema, "query"), reportController.listForAdmin);
+router.patch("/reports/:id", validate(reportIdSchema, "params"), validate(reviewReportSchema), reportController.review);
 router.get("/lister-profiles", validate(listListerProfilesSchema, "query"), listerProfileController.listForAdmin);
 router.patch("/lister-profiles/:id", validate(listerProfileIdSchema, "params"), validate(reviewListerProfileSchema), listerProfileController.reviewForAdmin);
 
