@@ -13,6 +13,36 @@ jest.mock("../src/config/database", () => {
   db.fn = { now: jest.fn(() => "NOW") };
   db.__query = query;
   return db;
+  test("updates rent and fee disclosures while preserving unknown fee amounts", async () => {
+    const owner = { id: "property-1", owner_id: "owner-1" };
+    const updated = {
+      id: "property-1",
+      rent_amount: 3000000,
+      rent_period: "yearly",
+      extra_fees: [{ name: "Service charge" }],
+    };
+    db.__query.first.mockResolvedValue(owner);
+    db.__query.returning.mockResolvedValue([updated]);
+
+    const result = await propertyService.updateProperty(
+      "property-1",
+      { id: "owner-1", role: "landlord", verification_status: "verified" },
+      {
+        rent_amount: 3000000,
+        rent_period: "yearly",
+        extra_fees: [{ name: "Service charge" }],
+      }
+    );
+
+    expect(db.__query.update).toHaveBeenCalledWith({
+      rent_amount: 3000000,
+      rent_period: "yearly",
+      extra_fees: JSON.stringify([{ name: "Service charge" }]),
+      updated_at: "NOW",
+    });
+    expect(result).toEqual(updated);
+  });
+
 });
 
 const db = require("../src/config/database");
@@ -66,8 +96,13 @@ describe("property role and ownership permissions", () => {
     db.__query.returning.mockResolvedValue([expected]);
     const input = {
       title: "A property listing",
+      rent_amount: 2500000,
+      rent_period: "yearly",
       amenities: ["Water supply", "Parking"],
-      extra_fees: [{ name: "Service charge", amount: 50000 }],
+      extra_fees: [
+        { name: "Agency fee", amount: 250000 },
+        { name: "Caution fee" },
+      ],
     };
     const result = await propertyService.createProperty(
       { id: "owner-1", role: "landlord", verification_status: "verified" },
@@ -76,8 +111,13 @@ describe("property role and ownership permissions", () => {
     expect(db).toHaveBeenCalledWith("properties");
     expect(db.__query.insert).toHaveBeenCalledWith({
       title: "A property listing",
+      rent_amount: 2500000,
+      rent_period: "yearly",
       amenities: JSON.stringify(["Water supply", "Parking"]),
-      extra_fees: JSON.stringify([{ name: "Service charge", amount: 50000 }]),
+      extra_fees: JSON.stringify([
+        { name: "Agency fee", amount: 250000 },
+        { name: "Caution fee" },
+      ]),
       owner_id: "owner-1",
       status: "draft",
     });
