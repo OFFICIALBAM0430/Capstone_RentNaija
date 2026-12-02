@@ -5,6 +5,8 @@ const adminRoutes = require("./admin.routes");
 const propertyRoutes = require("./property.routes");
 const listerProfileRoutes = require("./lister-profile.routes");
 const seekerRequestRoutes = require("./seeker-request.routes");
+const enquiryRoutes = require("./enquiry.routes");
+const reportRoutes = require("./report.routes");
 
 const router = express.Router();
 router.use("/auth", authRoutes);
@@ -13,4 +15,6 @@ router.use("/admin", adminRoutes);
 router.use("/properties", propertyRoutes);
 router.use("/lister-profiles", listerProfileRoutes);
 router.use("/seeker-requests", seekerRequestRoutes);
+router.use("/enquiries", enquiryRoutes);
+router.use("/reports", reportRoutes);
 module.exports = router;
