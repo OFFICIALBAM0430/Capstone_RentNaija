@@ -41,6 +41,47 @@ describe("Property validation", () => {
     expect(error).toBeDefined();
   });
 
+  test("accepts additional fees with confirmed amounts", () => {
+    const { error } = createPropertySchema.validate({
+      ...validProperty,
+      extra_fees: [
+        { name: "Agency fee", amount: 250000 },
+        { name: "Agreement fee", amount: 100000, description: "One-time charge" },
+      ],
+    });
+
+    expect(error).toBeUndefined();
+  });
+
+  test("accepts disclosed additional fees when the amount is unknown", () => {
+    const { error } = createPropertySchema.validate({
+      ...validProperty,
+      extra_fees: [
+        { name: "Caution fee" },
+        { name: "Service charge", amount: null },
+      ],
+    });
+
+    expect(error).toBeUndefined();
+  });
+
+  test("rejects negative additional fee amounts", () => {
+    const { error } = createPropertySchema.validate({
+      ...validProperty,
+      extra_fees: [{ name: "Agency fee", amount: -5000 }],
+    });
+
+    expect(error).toBeDefined();
+  });
+
+  test("accepts additional fee disclosures in property updates", () => {
+    const { error } = updatePropertySchema.validate({
+      extra_fees: [{ name: "Agreement fee" }],
+    });
+
+    expect(error).toBeUndefined();
+  });
+
   test("accepts a valid property update", () => {
     const { error } = updatePropertySchema.validate({
       title: "Updated Apartment Title",
