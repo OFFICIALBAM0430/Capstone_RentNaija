@@ -1,4 +1,3 @@
-
 const asyncHandler = require("../utils/asyncHandler");
 const ApiResponse = require("../utils/ApiResponse");
 const authService = require("../services/auth.service");
@@ -21,7 +20,19 @@ const login = asyncHandler(async (req, res) => {
     .json(ApiResponse(200, "Login successful.", result));
 });
 
+const logout = asyncHandler(async (req, res) => {
+  await authService.logout({
+    userId: req.user.id,
+    tokenId: req.auth.tokenId,
+  });
+
+  return res
+    .status(200)
+    .json(ApiResponse(200, "Logout successful.", {}));
+});
+
 module.exports = {
   register,
   login,
+  logout,
 };
