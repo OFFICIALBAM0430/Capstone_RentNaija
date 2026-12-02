@@ -50,7 +50,12 @@ const listSeekerRequests = async (user, filters = {}) => {
 
 const getSeekerRequest = async (id, user) => {
   if (["landlord", "agent"].includes(user.role)) await assertApprovedLister(user);
-  const request = await db("seeker_requests").where({ id }).first();
+  const request = await db("seeker_requests")
+    .join("users", "seeker_requests.seeker_id", "users.id")
+    .select("seeker_requests.*")
+    .where("seeker_requests.id", id)
+    .where("users.is_active", true)
+    .first();
   if (!request || (request.status !== "open" && request.seeker_id !== user.id)) throw new ApiError(404, "Accommodation request not found.");
   if (request.seeker_id !== user.id && !["landlord", "agent", "admin"].includes(user.role)) throw new ApiError(403, "You do not have permission to view this request.");
   if (request.seeker_id !== user.id && user.role !== "admin") {
