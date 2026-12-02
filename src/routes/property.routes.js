@@ -9,6 +9,7 @@ const {
   propertySearchSchema,
   updatePropertyStatusSchema,
   propertyIdSchema,
+  propertyImageParamsSchema,
 } = require("../validators/property.validator");
 
 const router = express.Router();
@@ -17,7 +18,7 @@ router.get("/mine", authenticate, controller.listMyProperties);
 router.get("/:id", validate(propertyIdSchema, "params"), controller.getProperty);
 router.post("/", authenticate, validate(createPropertySchema), controller.createProperty);
 router.post("/:id/images", authenticate, validate(propertyIdSchema, "params"), uploadPropertyImages, controller.uploadPropertyImages);
-router.delete("/:id/images/:imageId", authenticate, validate(propertyIdSchema, "params"), controller.deletePropertyImage);
+router.delete("/:id/images/:imageId", authenticate, validate(propertyImageParamsSchema, "params"), controller.deletePropertyImage);
 router.patch("/:id", authenticate, validate(propertyIdSchema, "params"), validate(updatePropertySchema), controller.updateProperty);
 router.patch("/:id/status", authenticate, validate(propertyIdSchema, "params"), validate(updatePropertyStatusSchema), controller.updatePropertyStatus);
 router.delete("/:id", authenticate, validate(propertyIdSchema, "params"), controller.deleteProperty);
