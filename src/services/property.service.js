@@ -74,9 +74,20 @@ const assertVerifiedPublisher = (user) => {
   }
 };
 
+const serializePropertyJsonFields = (data) => {
+  const payload = { ...data };
+  for (const field of ["amenities", "extra_fees"]) {
+    if (Array.isArray(payload[field])) {
+      payload[field] = JSON.stringify(payload[field]);
+    }
+  }
+  return payload;
+};
+
 const createProperty = async (user, data) => {
   assertVerifiedPublisher(user);
-  const [property] = await db("properties").insert({ ...data, owner_id: user.id, status: "draft" }).returning("*");
+  const payload = serializePropertyJsonFields(data);
+  const [property] = await db("properties").insert({ ...payload, owner_id: user.id, status: "draft" }).returning("*");
   return property;
 };
 
