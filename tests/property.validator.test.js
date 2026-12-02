@@ -72,6 +72,11 @@ describe("Property validation", () => {
     expect(error).toBeUndefined();
   });
 
+  test("accepts bathroom count as a search filter", () => {
+    const { error } = propertySearchSchema.validate({ bathrooms: 2 });
+    expect(error).toBeUndefined();
+  });
+
   test("rejects minimum rent greater than maximum rent", () => {
     const { error } = propertySearchSchema.validate({
       min_rent: 5000000,
@@ -98,6 +103,15 @@ describe("Property validation", () => {
   });
 
   test("validates both property and image IDs for photo deletion", () => {
+    const { propertyImageParamsSchema } = require("../src/validators/property.validator");
+    const { error } = propertyImageParamsSchema.validate({
+      id: "550e8400-e29b-41d4-a716-446655440000",
+      imageId: "550e8400-e29b-41d4-a716-446655440001",
+    });
+    expect(error).toBeUndefined();
+  });
+
+  test("validates property and image UUIDs for photo deletion", () => {
     const { propertyImageParamsSchema } = require("../src/validators/property.validator");
     const { error } = propertyImageParamsSchema.validate({
       id: "550e8400-e29b-41d4-a716-446655440000",

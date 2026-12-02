@@ -2,43 +2,60 @@ const db = require("../config/database");
 const ApiError = require("../utils/ApiError");
 const propertyImageService = require("./property-image.service");
 
+const PUBLIC_PROPERTY_COLUMNS = [
+  "properties.id", "properties.title", "properties.description",
+  "properties.property_type", "properties.state", "properties.lga",
+  "properties.area", "properties.rent_amount", "properties.rent_period",
+  "properties.bedrooms", "properties.bathrooms", "properties.amenities",
+  "properties.extra_fees", "properties.created_at",
+];
+const PUBLIC_LISTER_COLUMNS = [
+  "lister_profiles.id as lister_profile_id",
+  "lister_profiles.display_name as lister_display_name",
+  "lister_profiles.lister_type",
+  "lister_profiles.business_name as lister_business_name",
+  "lister_profiles.bio as lister_bio",
+  "lister_profiles.contact_phone as lister_contact_phone",
+  "lister_profiles.contact_email as lister_contact_email",
+];
+
 const attachPropertyImages = async (properties) => {
   if (!properties.length) return properties;
-  const imagesByProperty = await propertyImageService.listImagesByPropertyIds(properties.map((property) => property.id));
+  const imagesByProperty = await propertyImageService.listImagesByPropertyIds(
+    properties.map((property) => property.id)
+  );
   return properties.map((property) => ({ ...property, images: imagesByProperty[property.id] || [] }));
 };
 
+const publicListingsQuery = () => db("properties")
+  .join("lister_profiles", "properties.owner_id", "lister_profiles.user_id")
+  .join("users", "properties.owner_id", "users.id")
+  .where("properties.status", "available")
+  .where("lister_profiles.approval_status", "approved")
+  .where("users.verification_status", "verified");
+
 const listProperties = async (filters) => {
-  const { state, lga, area, property_type, min_rent, max_rent, bedrooms, page = 1, limit = 20 } = filters;
-  const query = db("properties").where("status", "available")
-    .leftJoin("lister_profiles", function () {
-      this.on("properties.owner_id", "=", "lister_profiles.user_id")
-        .andOn("lister_profiles.approval_status", "=", db.raw("?", ["approved"]));
-    })
-    .select(
-      "properties.id", "properties.title", "properties.description",
-      "properties.property_type", "properties.state", "properties.lga",
-      "properties.area", "properties.rent_amount", "properties.rent_period",
-      "properties.bedrooms", "properties.bathrooms", "properties.amenities",
-      "properties.extra_fees", "properties.created_at",
-      "lister_profiles.id as lister_profile_id",
-      "lister_profiles.display_name as lister_display_name",
-      "lister_profiles.lister_type", "lister_profiles.business_name as lister_business_name",
-      "lister_profiles.bio as lister_bio",
-      "lister_profiles.contact_phone as lister_contact_phone",
-      "lister_profiles.contact_email as lister_contact_email"
-    );
-  if (state) query.whereILike("state", state);
-  if (lga) query.whereILike("lga", lga);
-  if (area) query.whereILike("area", `%${area}%`);
-  if (property_type) query.whereILike("property_type", property_type);
-  if (min_rent !== undefined) query.where("rent_amount", ">=", min_rent);
-  if (max_rent !== undefined) query.where("rent_amount", "<=", max_rent);
-  if (bedrooms !== undefined) query.where("bedrooms", ">=", bedrooms);
-  const [{ count }] = await Promise.all([query.clone().clearSelect().clearOrder().count("* as count")]);
-  const rows = await query.orderBy("created_at", "desc").limit(limit).offset((page - 1) * limit);
-  const properties = await attachPropertyImages(rows);
-  return { properties, pagination: { page, limit, total: Number(count), total_pages: Math.ceil(Number(count) / limit) } };
+  const { state, lga, area, property_type, min_rent, max_rent, bedrooms, bathrooms, page = 1, limit = 20 } = filters;
+  const query = publicListingsQuery().select([...PUBLIC_PROPERTY_COLUMNS, ...PUBLIC_LISTER_COLUMNS]);
+  if (state) query.whereILike("properties.state", state);
+  if (lga) query.whereILike("properties.lga", lga);
+  if (area) query.whereILike("properties.area", `%${area}%`);
+  if (property_type) query.whereILike("properties.property_type", property_type);
+  if (min_rent !== undefined) query.where("properties.rent_amount", ">=", min_rent);
+  if (max_rent !== undefined) query.where("properties.rent_amount", "<=", max_rent);
+  if (bedrooms !== undefined) query.where("properties.bedrooms", ">=", bedrooms);
+  if (bathrooms !== undefined) query.where("properties.bathrooms", ">=", bathrooms);
+
+  const [{ count }] = await Promise.all([
+    query.clone().clearSelect().clearOrder().countDistinct("properties.id as count"),
+  ]);
+  const rows = await query.orderBy("properties.created_at", "desc")
+    .limit(limit).offset((page - 1) * limit);
+
+  return {
+    properties: await attachPropertyImages(rows),
+    pagination: { page, limit, total: Number(count), total_pages: Math.ceil(Number(count) / limit) },
+  };
 };
 
 const listMyProperties = async (userId) => {
@@ -47,23 +64,9 @@ const listMyProperties = async (userId) => {
 };
 
 const getProperty = async (id) => {
-  const property = await db("properties")
-    .leftJoin("lister_profiles", function () {
-      this.on("properties.owner_id", "=", "lister_profiles.user_id")
-        .andOn("lister_profiles.approval_status", "=", db.raw("?", ["approved"]));
-    })
-    .select(
-      "properties.*",
-      "lister_profiles.id as lister_profile_id",
-      "lister_profiles.display_name as lister_display_name",
-      "lister_profiles.lister_type",
-      "lister_profiles.business_name as lister_business_name",
-      "lister_profiles.bio as lister_bio",
-      "lister_profiles.contact_phone as lister_contact_phone",
-      "lister_profiles.contact_email as lister_contact_email"
-    )
+  const property = await publicListingsQuery()
+    .select("properties.*", ...PUBLIC_LISTER_COLUMNS)
     .where("properties.id", id)
-    .where("properties.status", "available")
     .first();
   if (!property) throw new ApiError(404, "Property not found.");
   const imagesByProperty = await propertyImageService.listImagesByPropertyIds([id]);
@@ -74,12 +77,20 @@ const assertOwner = async (id, userId) => {
   const property = await db("properties").where({ id }).first();
   if (!property) throw new ApiError(404, "Property not found.");
   if (property.owner_id !== userId) throw new ApiError(403, "You can only manage your own listings.");
+  return property;
 };
 
 const assertVerifiedPublisher = (user) => {
-  if (!["landlord", "agent"].includes(user.role) || user.verification_status !== "verified") {
+  if (!user || !["landlord", "agent"].includes(user.role) || user.verification_status !== "verified") {
     throw new ApiError(403, "Only verified landlords and authorised agents can manage listings.");
   }
+};
+
+const assertApprovedLister = async (userId) => {
+  const profile = await db("lister_profiles")
+    .where({ user_id: userId, approval_status: "approved" }).first();
+  if (!profile) throw new ApiError(403, "Your lister profile must be approved before publishing a property.");
+  return profile;
 };
 
 const serializePropertyJsonFields = (data) => {
@@ -93,28 +104,45 @@ const serializePropertyJsonFields = (data) => {
 const createProperty = async (user, data) => {
   assertVerifiedPublisher(user);
   const payload = serializePropertyJsonFields(data);
-  const [property] = await db("properties").insert({ ...payload, owner_id: user.id, status: "draft" }).returning("*");
+  const [property] = await db("properties")
+    .insert({ ...payload, owner_id: user.id, status: "draft" }).returning("*");
   return property;
 };
 
 const updateProperty = async (id, user, data) => {
   assertVerifiedPublisher(user);
   await assertOwner(id, user.id);
-  const [property] = await db("properties").where({ id }).update({ ...data, updated_at: db.fn.now() }).returning("*");
+  const payload = serializePropertyJsonFields(data);
+  const [property] = await db("properties").where({ id })
+    .update({ ...payload, updated_at: db.fn.now() }).returning("*");
   return property;
+};
+
+const ALLOWED_STATUS_TRANSITIONS = {
+  draft: ["available", "unavailable", "deactivated"],
+  available: ["unavailable", "rented", "deactivated"],
+  unavailable: ["available", "rented", "deactivated"],
+  rented: ["available", "unavailable", "deactivated"],
+  deactivated: [],
 };
 
 const updatePropertyStatus = async (id, user, status) => {
   assertVerifiedPublisher(user);
-  await assertOwner(id, user.id);
-  const [property] = await db("properties").where({ id }).update({ status, updated_at: db.fn.now() }).returning("*");
+  const existing = await assertOwner(id, user.id);
+  if (!ALLOWED_STATUS_TRANSITIONS[existing.status]?.includes(status)) {
+    throw new ApiError(422, `Cannot change a ${existing.status} listing to ${status}.`);
+  }
+  if (status === "available") await assertApprovedLister(user.id);
+  const [property] = await db("properties").where({ id })
+    .update({ status, updated_at: db.fn.now() }).returning("*");
   return property;
 };
 
 const deleteProperty = async (id, user) => {
   assertVerifiedPublisher(user);
   await assertOwner(id, user.id);
-  await db("properties").where({ id }).update({ status: "deactivated", updated_at: db.fn.now() });
+  await db("properties").where({ id })
+    .update({ status: "deactivated", updated_at: db.fn.now() });
 };
 
 module.exports = { listProperties, listMyProperties, getProperty, createProperty, updateProperty, updatePropertyStatus, deleteProperty };
