@@ -1,6 +1,8 @@
 jest.mock("../src/config/database", () => {
   const query = {
     where: jest.fn().mockReturnThis(),
+    whereIn: jest.fn().mockReturnThis(),
+    del: jest.fn().mockResolvedValue(0),
     orderBy: jest.fn(),
     first: jest.fn(),
     insert: jest.fn().mockReturnThis(),
@@ -20,6 +22,8 @@ describe("property role and ownership permissions", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     db.__query.where.mockReturnThis();
+    db.__query.whereIn.mockReturnThis();
+    db.__query.del.mockResolvedValue(0);
     db.__query.orderBy.mockReset();
     db.__query.insert.mockReturnThis();
     db.__query.update.mockReturnThis();
