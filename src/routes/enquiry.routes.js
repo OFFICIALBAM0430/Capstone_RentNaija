@@ -1,0 +1,12 @@
+const express = require("express");
+const controller = require("../controllers/enquiry.controller");
+const authenticate = require("../middleware/auth.middleware");
+const authorizeRoles = require("../middleware/role.middleware");
+const validate = require("../middleware/validate.middleware");
+const { idSchema, createEnquirySchema, updateEnquirySchema } = require("../validators/enquiry.validator");
+const router = express.Router();
+router.use(authenticate);
+router.post("/", authorizeRoles("seeker"), validate(createEnquirySchema), controller.create);
+router.get("/mine", authorizeRoles("seeker", "landlord", "agent"), controller.listMine);
+router.patch("/:id", authorizeRoles("seeker", "landlord", "agent"), validate(idSchema, "params"), validate(updateEnquirySchema), controller.update);
+module.exports = router;
