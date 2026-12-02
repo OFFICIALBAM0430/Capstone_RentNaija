@@ -34,8 +34,8 @@ const uploadPropertyImages = async (propertyId, user, files) => {
         width: result.width || null,
         height: result.height || null,
       };
-      await db("property_images").insert(record);
       uploaded.push(record);
+      await db("property_images").insert(record);
     }
     return uploaded;
   } catch (error) {
