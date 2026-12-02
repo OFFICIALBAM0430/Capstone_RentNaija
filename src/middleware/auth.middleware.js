@@ -1,4 +1,3 @@
-
 const jwt = require("jsonwebtoken");
 
 const db = require("../config/database");
@@ -13,8 +12,7 @@ const authenticate = async (req, res, next) => {
       throw new ApiError(401, "Authentication required.");
     }
 
-    const token = authHeader.split(" ")[1];
-
+    const token = authHeader.slice(7);
     let decoded;
 
     try {
@@ -24,9 +22,23 @@ const authenticate = async (req, res, next) => {
     }
 
     const userId = decoded.sub;
+    const tokenId = decoded.jti;
 
-    if (!userId) {
+    if (!userId || !tokenId) {
       throw new ApiError(401, "Invalid authentication token.");
+    }
+
+    const session = await db("user_sessions")
+      .where({
+        user_id: userId,
+        token_id: tokenId,
+      })
+      .whereNull("revoked_at")
+      .where("expires_at", ">", db.fn.now())
+      .first("id");
+
+    if (!session) {
+      throw new ApiError(401, "Session is invalid or has been revoked. Please log in again.");
     }
 
     const user = await db("users")
@@ -48,6 +60,7 @@ const authenticate = async (req, res, next) => {
     }
 
     req.user = user;
+    req.auth = { tokenId };
     next();
   } catch (error) {
     next(error);
