@@ -7,6 +7,6 @@ const createEnquirySchema = Joi.object({
   email: Joi.string().email().max(150).allow("", null),
 });
 const updateEnquirySchema = Joi.object({
-  lister_response: Joi.string().trim().min(2).max(3000).required(),
-});
+  lister_response: Joi.string().trim().min(2).max(3000),
+}).min(0);
 module.exports = { idSchema, createEnquirySchema, updateEnquirySchema };
