@@ -13,9 +13,13 @@ jest.mock("../src/config/database", () => {
     properties: makeQuery(),
     property_agent_authorizations: makeQuery(),
     lister_profiles: makeQuery(),
+    property_status_history: { insert: jest.fn().mockResolvedValue([{}]) },
   };
   const db = jest.fn((table) => queries[table]);
   db.fn = { now: jest.fn(() => "NOW") };
+  const trx = jest.fn((table) => queries[table]);
+  trx.fn = db.fn;
+  db.transaction = jest.fn(async (callback) => callback(trx));
   db.__queries = queries;
   return db;
 });
