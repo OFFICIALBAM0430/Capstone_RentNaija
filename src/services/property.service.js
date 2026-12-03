@@ -47,15 +47,24 @@ const listProperties = async (filters) => {
   if (bedrooms !== undefined) query.where("properties.bedrooms", ">=", bedrooms);
   if (bathrooms !== undefined) query.where("properties.bathrooms", ">=", bathrooms);
 
-  const [{ count }] = await Promise.all([
-    query.clone().clearSelect().clearOrder().countDistinct("properties.id as count"),
-  ]);
+  const countResult = await query.clone()
+    .clearSelect()
+    .clearOrder()
+    .countDistinct({ total: "properties.id" })
+    .first();
+  const total = Number(countResult?.total ?? 0);
+
   const rows = await query.orderBy("properties.created_at", "desc")
     .limit(limit).offset((page - 1) * limit);
 
   return {
     properties: await attachPropertyImages(rows),
-    pagination: { page, limit, total: Number(count), total_pages: Math.ceil(Number(count) / limit) },
+    pagination: {
+      page,
+      limit,
+      total,
+      total_pages: Math.ceil(total / limit),
+    },
   };
 };
 
