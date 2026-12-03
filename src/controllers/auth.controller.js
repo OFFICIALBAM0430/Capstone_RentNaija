@@ -1,5 +1,6 @@
 const asyncHandler = require("../utils/asyncHandler");
 const ApiResponse = require("../utils/ApiResponse");
+const ApiError = require("../utils/ApiError");
 const authService = require("../services/auth.service");
 
 const register = asyncHandler(async (req, res) => {
@@ -13,6 +14,16 @@ const register = asyncHandler(async (req, res) => {
 
 const login = asyncHandler(async (req, res) => {
   const data = req.validated?.body || req.body;
+
+  if (
+    !data ||
+    typeof data !== "object" ||
+    typeof data.email !== "string" ||
+    typeof data.password !== "string"
+  ) {
+    throw new ApiError(422, "Email and password are required.");
+  }
+
   const result = await authService.login(data);
 
   return res
