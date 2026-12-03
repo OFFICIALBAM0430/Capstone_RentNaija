@@ -45,6 +45,24 @@ describe("Lister profile validation", () => {
       ...validProfile,
       contact_phone: "123",
     }).error).toBeDefined();
+    expect(createListerProfileSchema.validate({
+      ...validProfile,
+      contact_phone: "abcdefg",
+    }).error).toBeDefined();
+    expect(createListerProfileSchema.validate({
+      ...validProfile,
+      contact_phone: "08012345678",
+    }).error).toBeUndefined();
+    expect(createListerProfileSchema.validate({
+      ...validProfile,
+      contact_phone: "+2348012345678",
+    }).error).toBeUndefined();
+  });
+
+  test("accepts plain-text bios and rejects HTML/script markup", () => {
+    expect(updateListerProfileSchema.validate({ bio: "Experienced landlord" }).error).toBeUndefined();
+    expect(updateListerProfileSchema.validate({ bio: "<script>alert(1)</script>" }).error).toBeDefined();
+    expect(updateListerProfileSchema.validate({ bio: "<img src=x onerror=alert(1)>" }).error).toBeDefined();
   });
 
   test("accepts partial updates and rejects empty updates", () => {
