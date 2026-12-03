@@ -3,6 +3,7 @@ const { Readable } = require("stream");
 const cloudinary = require("../config/cloudinary");
 const db = require("../config/database");
 const ApiError = require("../utils/ApiError");
+const propertyAuthorizationService = require("./property-authorization.service");
 
 const uploadToCloudinary = (file, propertyId) => new Promise((resolve, reject) => {
   const stream = cloudinary.uploader.upload_stream({
@@ -13,17 +14,8 @@ const uploadToCloudinary = (file, propertyId) => new Promise((resolve, reject) =
   Readable.from(file.buffer).pipe(stream);
 });
 
-const assertImageManager = (user, property) => {
-  if (property.owner_id !== user.id) throw new ApiError(403, "You can only manage photos for your own listings.");
-  if (!["landlord", "agent"].includes(user.role) || user.verification_status !== "verified") {
-    throw new ApiError(403, "Only verified landlords and authorised agents can manage property photos.");
-  }
-};
-
 const uploadPropertyImages = async (propertyId, user, files = []) => {
-  const property = await db("properties").where({ id: propertyId }).first();
-  if (!property) throw new ApiError(404, "Property not found.");
-  assertImageManager(user, property);
+  await propertyAuthorizationService.assertCanManageProperty(propertyId, user);
   if (!files.length) throw new ApiError(400, "At least one property image is required.");
 
   const uploaded = [];
@@ -57,9 +49,7 @@ const listImagesByPropertyIds = async (propertyIds) => {
 };
 
 const deletePropertyImage = async (propertyId, imageId, user) => {
-  const property = await db("properties").where({ id: propertyId }).first();
-  if (!property) throw new ApiError(404, "Property not found.");
-  assertImageManager(user, property);
+  await propertyAuthorizationService.assertCanManageProperty(propertyId, user);
   const image = await db("property_images").where({ id: imageId, property_id: propertyId }).first();
   if (!image) throw new ApiError(404, "Property image not found.");
   await db("property_images").where({ id: imageId, property_id: propertyId }).del();
