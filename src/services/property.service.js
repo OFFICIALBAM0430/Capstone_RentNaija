@@ -1,6 +1,7 @@
 const db = require("../config/database");
 const ApiError = require("../utils/ApiError");
 const propertyImageService = require("./property-image.service");
+const propertyAuthorizationService = require("./property-authorization.service");
 
 const PUBLIC_PROPERTY_COLUMNS = [
   "properties.id", "properties.title", "properties.description",
@@ -58,8 +59,19 @@ const listProperties = async (filters) => {
   };
 };
 
-const listMyProperties = async (userId) => {
-  const properties = await db("properties").where({ owner_id: userId }).orderBy("created_at", "desc");
+const listMyProperties = async (userOrId) => {
+  if (typeof userOrId === "string") {
+    const owned = await db("properties").where({ owner_id: userOrId }).orderBy("created_at", "desc");
+    return attachPropertyImages(owned);
+  }
+  const user = userOrId;
+  if (!user?.id) throw new ApiError(401, "Authentication required.");
+  const delegatedIds = user.role === "agent"
+    ? await propertyAuthorizationService.listAuthorizedPropertyIds(user.id)
+    : [];
+  const properties = await db("properties")
+    .where((builder) => builder.where({ owner_id: user.id }).orWhereIn("id", delegatedIds))
+    .orderBy("created_at", "desc");
   return attachPropertyImages(properties);
 };
 
@@ -111,7 +123,7 @@ const createProperty = async (user, data) => {
 
 const updateProperty = async (id, user, data) => {
   assertVerifiedPublisher(user);
-  await assertOwner(id, user.id);
+  await propertyAuthorizationService.assertCanManageProperty(id, user);
   const payload = serializePropertyJsonFields(data);
   const [property] = await db("properties").where({ id })
     .update({ ...payload, updated_at: db.fn.now() }).returning("*");
