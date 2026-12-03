@@ -4,8 +4,21 @@ const listerProfileFields = {
   display_name: Joi.string().trim().min(2).max(150).required(),
   lister_type: Joi.string().valid("landlord", "authorised_agent").required(),
   business_name: Joi.string().trim().max(150).allow("", null),
-  bio: Joi.string().trim().max(2000).allow("", null),
-  contact_phone: Joi.string().trim().min(7).max(25).required(),
+  bio: Joi.string().trim().max(2000).allow("", null).custom((value, helpers) => {
+    if (value && /<\\/?[a-z][^>]*>/i.test(value)) {
+      return helpers.error("string.htmlNotAllowed");
+    }
+    return value;
+  }).messages({
+    "string.htmlNotAllowed": "bio must contain plain text only; HTML tags are not allowed",
+  }),
+  contact_phone: Joi.string()
+    .trim()
+    .pattern(/^(?:0(?:70|80|81|90|91)\\d{8}|\\+234(?:70|80|81|90|91)\\d{8})$/)
+    .required()
+    .messages({
+      "string.pattern.base": "contact_phone must be a valid Nigerian phone number (e.g. 08012345678 or +2348012345678)",
+    }),
   contact_email: Joi.string().trim().email().max(255).required(),
   business_address: Joi.string().trim().max(255).allow("", null),
 };
