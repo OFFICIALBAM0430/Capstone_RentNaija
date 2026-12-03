@@ -2,13 +2,14 @@ const asyncHandler = require("../utils/asyncHandler");
 const ApiResponse = require("../utils/ApiResponse");
 const propertyService = require("../services/property.service");
 const propertyImageService = require("../services/property-image.service");
+const propertyAuthorizationService = require("../services/property-authorization.service");
 
 const listProperties = asyncHandler(async (req, res) => {
   const result = await propertyService.listProperties(req.validated?.query || req.query);
   res.status(200).json(ApiResponse(200, "Properties retrieved successfully.", result));
 });
 const listMyProperties = asyncHandler(async (req, res) => {
-  const properties = await propertyService.listMyProperties(req.user.id);
+  const properties = await propertyService.listMyProperties(req.user);
   res.status(200).json(ApiResponse(200, "Your property listings retrieved successfully.", properties));
 });
 const getProperty = asyncHandler(async (req, res) => {
@@ -18,6 +19,14 @@ const getProperty = asyncHandler(async (req, res) => {
 const createProperty = asyncHandler(async (req, res) => {
   const property = await propertyService.createProperty(req.user, req.validated?.body || req.body);
   res.status(201).json(ApiResponse(201, "Property listing created as draft.", property));
+});
+const authorizeAgent = asyncHandler(async (req, res) => {
+  const result = await propertyAuthorizationService.authorizeAgent(req.params.id, req.user, req.params.agentId);
+  res.status(200).json(ApiResponse(200, "Agent authorised to manage this property.", result));
+});
+const revokeAgent = asyncHandler(async (req, res) => {
+  const result = await propertyAuthorizationService.revokeAgent(req.params.id, req.user, req.params.agentId);
+  res.status(200).json(ApiResponse(200, "Agent authorisation revoked.", result));
 });
 const uploadPropertyImages = asyncHandler(async (req, res) => {
   const images = await propertyImageService.uploadPropertyImages(req.params.id, req.user, req.files);
@@ -41,4 +50,4 @@ const deleteProperty = asyncHandler(async (req, res) => {
   await propertyService.deleteProperty(req.params.id, req.user);
   res.status(200).json(ApiResponse(200, "Property listing deactivated successfully.", null));
 });
-module.exports = { listProperties, listMyProperties, getProperty, createProperty, uploadPropertyImages, deletePropertyImage, updateProperty, updatePropertyStatus, deleteProperty };
+module.exports = { listProperties, listMyProperties, getProperty, createProperty, authorizeAgent, revokeAgent, uploadPropertyImages, deletePropertyImage, updateProperty, updatePropertyStatus, deleteProperty };
