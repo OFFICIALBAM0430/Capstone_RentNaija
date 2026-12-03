@@ -53,8 +53,8 @@ const verifyAccountAsAdmin = async (userId, adminId, { reason }) => {
   return db.transaction(async (trx) => {
     const target = await trx("users").where({ id: userId }).forUpdate().first();
     if (!target) throw new ApiError(404, "User account not found.");
-    if (!["landlord", "agent"].includes(target.role)) {
-      throw new ApiError(422, "Only landlord and agent accounts can be verified through this action.");
+    if (!["seeker", "landlord", "agent"].includes(target.role)) {
+      throw new ApiError(422, "Only seeker, landlord and agent accounts can be verified through this action.");
     }
     if (target.verification_status === "verified") {
       throw new ApiError(409, "This account is already verified.");
