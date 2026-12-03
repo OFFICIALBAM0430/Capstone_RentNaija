@@ -5,7 +5,7 @@ const listerProfileFields = {
   lister_type: Joi.string().valid("landlord", "authorised_agent").required(),
   business_name: Joi.string().trim().max(150).allow("", null),
   bio: Joi.string().trim().max(2000).allow("", null).custom((value, helpers) => {
-    if (value && /<\\/?[a-z][^>]*>/i.test(value)) {
+    if (value && /<\/?[a-z][^>]*>/i.test(value)) {
       return helpers.error("string.htmlNotAllowed");
     }
     return value;
@@ -14,7 +14,7 @@ const listerProfileFields = {
   }),
   contact_phone: Joi.string()
     .trim()
-    .pattern(/^(?:0(?:70|80|81|90|91)\\d{8}|\\+234(?:70|80|81|90|91)\\d{8})$/)
+    .pattern(/^(?:0(?:70|80|81|90|91)\d{8}|\+234(?:70|80|81|90|91)\d{8})$/)
     .required()
     .messages({
       "string.pattern.base": "contact_phone must be a valid Nigerian phone number (e.g. 08012345678 or +2348012345678)",
