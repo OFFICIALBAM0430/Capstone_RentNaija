@@ -140,7 +140,7 @@ const ALLOWED_STATUS_TRANSITIONS = {
 
 const updatePropertyStatus = async (id, user, status) => {
   assertVerifiedPublisher(user);
-  const existing = await assertOwner(id, user.id);
+  const existing = await propertyAuthorizationService.assertCanManageProperty(id, user);
   if (!ALLOWED_STATUS_TRANSITIONS[existing.status]?.includes(status)) {
     throw new ApiError(422, `Cannot change a ${existing.status} listing to ${status}.`);
   }
@@ -152,7 +152,7 @@ const updatePropertyStatus = async (id, user, status) => {
 
 const deleteProperty = async (id, user) => {
   assertVerifiedPublisher(user);
-  await assertOwner(id, user.id);
+  await propertyAuthorizationService.assertCanManageProperty(id, user);
   await db("properties").where({ id })
     .update({ status: "deactivated", updated_at: db.fn.now() });
 };
