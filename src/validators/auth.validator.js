@@ -31,7 +31,7 @@ const registerSchema = Joi.object({
 const loginSchema = Joi.object({
   email: Joi.string().trim().lowercase().email().max(150).required(),
   password: Joi.string().required(),
-});
+}).required();
 
 module.exports = {
   registerSchema,
