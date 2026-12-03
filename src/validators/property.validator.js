@@ -59,6 +59,11 @@ const propertyIdSchema = Joi.object({
   id: Joi.string().guid({ version: ["uuidv4", "uuidv5"] }).required(),
 });
 
+const propertyAgentParamsSchema = Joi.object({
+  id: Joi.string().guid({ version: ["uuidv4", "uuidv5"] }).required(),
+  agentId: Joi.string().guid({ version: ["uuidv4", "uuidv5"] }).required(),
+});
+
 const propertyImageParamsSchema = Joi.object({
   id: Joi.string().guid({ version: ["uuidv4", "uuidv5"] }).required(),
   imageId: Joi.string().guid({ version: ["uuidv4", "uuidv5"] }).required(),
@@ -71,4 +76,5 @@ module.exports = {
   updatePropertyStatusSchema,
   propertyIdSchema,
   propertyImageParamsSchema,
+  propertyAgentParamsSchema,
 };
