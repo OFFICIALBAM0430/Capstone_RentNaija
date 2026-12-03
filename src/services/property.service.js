@@ -145,9 +145,17 @@ const updatePropertyStatus = async (id, user, status) => {
     throw new ApiError(422, `Cannot change a ${existing.status} listing to ${status}.`);
   }
   if (status === "available") await assertApprovedLister(user.id);
-  const [property] = await db("properties").where({ id })
-    .update({ status, updated_at: db.fn.now() }).returning("*");
-  return property;
+  return db.transaction(async (trx) => {
+    const [property] = await trx("properties").where({ id })
+      .update({ status, updated_at: trx.fn.now() }).returning("*");
+    await trx("property_status_history").insert({
+      property_id: id,
+      changed_by: user.id,
+      previous_status: existing.status,
+      new_status: status,
+    });
+    return property;
+  });
 };
 
 const deleteProperty = async (id, user) => {
