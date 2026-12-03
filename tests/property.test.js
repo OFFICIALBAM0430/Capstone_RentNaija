@@ -95,6 +95,28 @@ describe("property role and ownership permissions", () => {
     expect(result).toEqual(expected);
   });
 
+  test("allows an explicitly authorised agent to edit a property listing", async () => {
+    const existing = { id: "property-1", owner_id: "owner-1" };
+    const authorization = { id: "authorization-1" };
+    const updated = { id: "property-1", title: "Updated by authorised agent" };
+    db.__query.first
+      .mockResolvedValueOnce(existing)
+      .mockResolvedValueOnce(authorization);
+    db.__query.returning.mockResolvedValue([updated]);
+
+    const result = await propertyService.updateProperty(
+      "property-1",
+      { id: "agent-1", role: "agent", verification_status: "verified" },
+      { title: "Updated by authorised agent" }
+    );
+
+    expect(db.__query.update).toHaveBeenCalledWith({
+      title: "Updated by authorised agent",
+      updated_at: "NOW",
+    });
+    expect(result).toEqual(updated);
+  });
+
   test("updates rent and fee disclosures while preserving unknown fee amounts", async () => {
     const owner = { id: "property-1", owner_id: "owner-1" };
     const updated = {
