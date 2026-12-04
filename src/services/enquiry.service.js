@@ -1,6 +1,19 @@
 const db = require("../config/database");
 const ApiError = require("../utils/ApiError");
 
+const assertNotBlocked = async (firstUserId, secondUserId) => {
+  const blockedByFirst = await db("user_blocks")
+    .where({ blocker_id: firstUserId, blocked_id: secondUserId })
+    .first("id");
+  const blockedBySecond = blockedByFirst || await db("user_blocks")
+    .where({ blocker_id: secondUserId, blocked_id: firstUserId })
+    .first("id");
+
+  if (blockedBySecond) {
+    throw new ApiError(403, "This interaction is unavailable because one user has blocked the other.");
+  }
+};
+
 const assertApprovedAgent = async (user) => {
   if (!user || user.role !== "agent" || user.verification_status !== "verified") {
     throw new ApiError(403, "Only verified agents can access delegated enquiries.");
@@ -49,6 +62,8 @@ const createEnquiry = async (user, data) => {
   if (property.owner_id === user.id) {
     throw new ApiError(422, "You cannot enquire about your own property.");
   }
+
+  await assertNotBlocked(user.id, property.owner_id);
 
   const [enquiry] = await db("enquiries").insert({
     property_id: property.id,
@@ -127,6 +142,7 @@ const updateEnquiry = async (id, user, data) => {
   }
 
   if (canRespond) {
+    await assertNotBlocked(enquiry.seeker_id, enquiry.lister_id);
     if (!data.lister_response || data.lister_response.trim().length < 2) {
       throw new ApiError(422, "A response message is required.");
     }
