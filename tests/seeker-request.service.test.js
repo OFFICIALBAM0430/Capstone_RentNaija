@@ -175,4 +175,62 @@ describe("Seeker request service", () => {
       total_pages: 1,
     });
   });
+
+  test("blocks unverified landlords from browsing seeker requests", async () => {
+    const user = { id: "landlord-123", role: "landlord", verification_status: "pending" };
+    await expect(seekerRequestService.listSeekerRequests(user)).rejects.toMatchObject({
+      statusCode: 403,
+      message: "Only verified landlords and authorised agents can browse seeker requests.",
+    });
+    expect(db).not.toHaveBeenCalled();
+  });
+
+  test("blocks verified listers whose lister profile is not approved", async () => {
+    const user = { id: "agent-123", role: "agent", verification_status: "verified" };
+    db.__query.first.mockResolvedValueOnce(null);
+    await expect(seekerRequestService.listSeekerRequests(user)).rejects.toMatchObject({
+      statusCode: 403,
+      message: "Your lister profile must be approved to browse seeker requests.",
+    });
+    expect(db).toHaveBeenCalledWith("lister_profiles");
+    expect(db.__query.where).toHaveBeenCalledWith({ user_id: user.id, approval_status: "approved" });
+  });
+
+  test("returns paginated open requests to an approved lister and applies browse filters", async () => {
+    const user = { id: "landlord-123", role: "landlord", verification_status: "verified" };
+    const requests = [{ id: "request-123", area: "Gwarinpa", max_budget: "1500000" }];
+    db.__query.first.mockResolvedValueOnce({ user_id: user.id, approval_status: "approved" });
+    db.__countQuery.countDistinct.mockResolvedValue([{ count: "1" }]);
+    db.__query.offset.mockResolvedValue(requests);
+
+    const result = await seekerRequestService.listSeekerRequests(user, {
+      state: "FCT", area: "Gwarinpa", min_budget: 500000, max_budget: 1500000,
+      bedrooms: 2, bathrooms: 2, page: 1, limit: 10,
+    });
+
+    expect(db).toHaveBeenNthCalledWith(1, "lister_profiles");
+    expect(db).toHaveBeenNthCalledWith(2, "seeker_requests");
+    expect(db.__query.join).toHaveBeenCalledWith("users", "seeker_requests.seeker_id", "users.id");
+    expect(db.__query.where).toHaveBeenCalledWith("seeker_requests.status", "open");
+    expect(db.__query.where).toHaveBeenCalledWith("users.is_active", true);
+    expect(db.__query.whereILike).toHaveBeenCalledWith("seeker_requests.state", "FCT");
+    expect(db.__query.whereILike).toHaveBeenCalledWith("seeker_requests.area", "%Gwarinpa%");
+    expect(db.__countQuery.countDistinct).toHaveBeenCalledWith("seeker_requests.id as count");
+    expect(result.requests).toEqual(requests);
+    expect(result.pagination).toEqual({ page: 1, limit: 10, total: 1, total_pages: 1 });
+  });
+
+  test("allows admin browsing without a lister profile and returns an empty page", async () => {
+    const user = { id: "admin-123", role: "admin" };
+    db.__countQuery.countDistinct.mockResolvedValue([{ count: "0" }]);
+    db.__query.offset.mockResolvedValue([]);
+
+    const result = await seekerRequestService.listSeekerRequests(user);
+
+    expect(db).toHaveBeenCalledTimes(1);
+    expect(db).toHaveBeenCalledWith("seeker_requests");
+    expect(result.requests).toEqual([]);
+    expect(result.pagination).toMatchObject({ total: 0, total_pages: 0 });
+  });
+
 });
