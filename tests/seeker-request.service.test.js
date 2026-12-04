@@ -233,4 +233,45 @@ describe("Seeker request service", () => {
     expect(result.pagination).toMatchObject({ total: 0, total_pages: 0 });
   });
 
+
+  test("hides the seeker's identifier from an approved landlord viewing an open request", async () => {
+    const user = { id: "landlord-123", role: "landlord", verification_status: "verified" };
+    const privateRequest = {
+      id: "request-123", seeker_id: "seeker-456", status: "open",
+      property_type: "Flat", state: "FCT",
+    };
+    db.__query.first
+      .mockResolvedValueOnce({ user_id: user.id, approval_status: "approved" })
+      .mockResolvedValueOnce(privateRequest);
+
+    const result = await seekerRequestService.getSeekerRequest("request-123", user);
+
+    expect(result).toEqual({
+      id: "request-123", status: "open", property_type: "Flat", state: "FCT",
+    });
+    expect(result).not.toHaveProperty("seeker_id");
+  });
+
+  test("prevents a seeker from viewing another seeker's request", async () => {
+    const user = { id: "seeker-123", role: "seeker" };
+    db.__query.first.mockResolvedValueOnce({
+      id: "request-123", seeker_id: "seeker-456", status: "open",
+    });
+
+    await expect(seekerRequestService.getSeekerRequest("request-123", user)).rejects.toMatchObject({
+      statusCode: 403,
+      message: "You do not have permission to view this request.",
+    });
+  });
+
+  test("allows a seeker to view their own closed request", async () => {
+    const user = { id: "seeker-123", role: "seeker" };
+    const ownRequest = {
+      id: "request-123", seeker_id: user.id, status: "closed",
+    };
+    db.__query.first.mockResolvedValueOnce(ownRequest);
+
+    await expect(seekerRequestService.getSeekerRequest("request-123", user)).resolves.toEqual(ownRequest);
+  });
+
 });
