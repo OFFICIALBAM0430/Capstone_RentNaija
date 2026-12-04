@@ -10,10 +10,11 @@ const createSeekerRequest = async (user, data) => {
 const listMySeekerRequests = async (userId, filters = {}) => {
   const query = db("seeker_requests").where({ seeker_id: userId });
   if (filters.status) query.where({ status: filters.status });
-  const [{ count }] = await Promise.all([query.clone().clearSelect().count("* as count")]);
+  const countResult = await query.clone().clearSelect().count("* as count");
+  const total = Number(countResult[0]?.count ?? 0);
   const page = filters.page || 1; const limit = filters.limit || 20;
   const requests = await query.orderBy("created_at", "desc").limit(limit).offset((page - 1) * limit);
-  return { requests, pagination: { page, limit, total: Number(count), total_pages: Math.ceil(Number(count) / limit) } };
+  return { requests, pagination: { page, limit, total, total_pages: Math.ceil(total / limit) } };
 };
 
 const assertApprovedLister = async (user) => {
@@ -42,10 +43,11 @@ const listSeekerRequests = async (user, filters = {}) => {
   if (filters.max_budget !== undefined) query.where((b) => b.whereNull("seeker_requests.min_budget").orWhere("seeker_requests.min_budget", "<=", filters.max_budget));
   if (filters.bedrooms !== undefined) query.where((b) => b.whereNull("seeker_requests.bedrooms").orWhere("seeker_requests.bedrooms", ">=", filters.bedrooms));
   if (filters.bathrooms !== undefined) query.where((b) => b.whereNull("seeker_requests.bathrooms").orWhere("seeker_requests.bathrooms", ">=", filters.bathrooms));
-  const [{ count }] = await Promise.all([query.clone().clearSelect().countDistinct("seeker_requests.id as count")]);
+  const countResult = await query.clone().clearSelect().countDistinct("seeker_requests.id as count");
+  const total = Number(countResult[0]?.count ?? 0);
   const page = filters.page || 1; const limit = filters.limit || 20;
   const requests = await query.orderBy("seeker_requests.created_at", "desc").limit(limit).offset((page - 1) * limit);
-  return { requests, pagination: { page, limit, total: Number(count), total_pages: Math.ceil(Number(count) / limit) } };
+  return { requests, pagination: { page, limit, total, total_pages: Math.ceil(total / limit) } };
 };
 
 const getSeekerRequest = async (id, user) => {
