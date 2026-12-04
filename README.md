@@ -161,6 +161,10 @@ npm start
 | `npm run format` | Format files with Prettier |
 | `npm run admin:create` | Run admin creation script |
 
+## API Documentation
+
+The detailed endpoint reference, request validation rules, access requirements and frontend integration notes are maintained in [docs/API.md](docs/API.md).
+
 ## API
 
 API base path: `/api/v1`
