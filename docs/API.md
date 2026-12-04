@@ -1,0 +1,372 @@
+# RentNaija API Documentation
+
+> **Implementation reference:** This document describes routes and validation rules currently present in the backend repository. Where a response shape or rule is not specified here, consult the linked controller/service implementation rather than assuming behaviour. Keep this document in sync with code changes.
+
+## 1. API Overview
+
+- Production base URL: `https://capstone-rentnaija.onrender.com`
+- API prefix: `/api/v1`
+- Health check: `GET /api/health`
+- Content type for JSON requests: `application/json`
+- Authentication: JWT bearer token on protected endpoints.
+
+Example authorization header:
+
+```http
+Authorization: Bearer <JWT>
+```
+
+The application applies a rate limit of 100 requests per 15-minute window to `/api`. The health endpoint is `/api/health`; versioned routes are mounted at `/api/v1`.
+
+## 2. Roles
+
+The route middleware uses these roles:
+
+- `seeker`
+- `landlord`
+- `agent`
+- `admin`
+
+Some lister operations also require a verified account, an approved lister profile, or ownership/agent authorization. A role alone does not override those service-level checks.
+
+## 3. Response and Error Conventions
+
+Controllers use a shared `ApiResponse` helper. A typical success response has this form:
+
+```json
+{
+  "statusCode": 200,
+  "success": true,
+  "message": "Request completed successfully.",
+  "data": {}
+}
+```
+
+The actual `data` value depends on the endpoint and may be an object, array, or paginated result.
+
+Validation and application errors are handled by shared error middleware. Common HTTP outcomes include:
+
+- `200` — successful retrieval or update
+- `201` — resource created
+- `400` — malformed or invalid upload/request
+- `401` — authentication required or invalid session/token
+- `403` — authenticated user is not permitted
+- `404` — resource not found
+- `409` — conflicting/duplicate operation
+- `422` — validation or business-rule rejection
+- `429` — API rate limit exceeded
+- `5xx` — unexpected server or upstream failure
+
+Exact status and message depend on the route's controller, service and middleware.
+
+## 4. Endpoint Catalogue
+
+All paths below are relative to `/api/v1`.
+
+### 4.1 Health
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/health` | Public; outside version prefix | Health status and server timestamp |
+
+### 4.2 Authentication — `/auth`
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/auth/register` | Public | Register a user |
+| POST | `/auth/login` | Public | Authenticate user |
+| POST | `/auth/logout` | Authenticated | End current authenticated session/token |
+
+**Registration body**
+
+| Field | Type | Requirement / rule |
+|---|---|---|
+| `first_name` | string | Required, 2–120 characters |
+| `last_name` | string | Required, 2–120 characters |
+| `email` | string | Required, valid email, normalized to lowercase |
+| `phone` | string | Required, 7–25 characters |
+| `password` | string | Required, 8–128 characters; must contain a letter and a number |
+| `role` | string | Optional; `seeker`, `landlord` or `agent`; defaults to `seeker` |
+
+**Login body**
+
+```json
+{
+  "email": "user@example.com",
+  "password": "your-password"
+}
+```
+
+The login controller returns the authentication service result. Use the token field returned by the live API as the bearer token; do not assume token naming without checking that response.
+
+### 4.3 Users — `/users`
+
+All routes in this group require authentication.
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/users/me` | Authenticated | Retrieve current user's profile |
+| PATCH | `/users/me` | Authenticated | Update current user's profile |
+| POST | `/users/me/lister-profile` | Authenticated | Create lister profile |
+| GET | `/users/me/lister-profile` | Authenticated | Retrieve own lister profile |
+| PATCH | `/users/me/lister-profile` | Authenticated | Update own lister profile |
+| POST | `/users/me/verification` | Authenticated | Submit verification information |
+| GET | `/users/me/verification` | Authenticated | Retrieve verification status |
+| POST | `/users/me/verification/document` | Authenticated; multipart upload | Upload identity/verification document |
+| POST | `/users/blocks` | Authenticated | Block another user |
+| GET | `/users/blocks` | Authenticated | List users blocked by current user |
+| DELETE | `/users/blocks/:userId` | Authenticated | Unblock a user |
+
+**Profile update body**
+
+Supported fields: `first_name`, `last_name`, `phone`. At least one field is required.
+
+**Lister profile body**
+
+| Field | Type | Requirement / rule |
+|---|---|---|
+| `display_name` | string | Required, 2–150 characters |
+| `lister_type` | string | Required: `landlord` or `authorised_agent` |
+| `business_name` | string | Optional |
+| `bio` | string | Optional, maximum 2,000 characters; plain text only |
+| `contact_phone` | string | Required; Nigerian mobile format beginning 070, 080, 081, 090 or 091, or +234 equivalent |
+| `contact_email` | string | Required valid email |
+| `business_address` | string | Optional |
+
+**Verification submission body**
+
+- `identity_document_type`: required; one of `national_id`, `passport`, `drivers_license`, `voters_card`, `professional_id`, `work_id`, `other`.
+- `identity_evidence_reference`: required string, 5–255 characters.
+- `identity_evidence_format`: required; `jpg`, `jpeg`, `png` or `pdf`.
+- `authority_document_type`: optional; `ownership_deed`, `authorisation_letter`, `utility_bill`, `cac_certificate` or `other`.
+- `authority_evidence_reference`, `authority_evidence_format`, `submission_notes`: optional as accepted by the validator.
+
+**Block user body**
+
+```json
+{ "blocked_user_id": "UUID" }
+```
+
+### 4.4 Lister Profiles — `/lister-profiles`
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/lister-profiles/:id` | Public | Retrieve public lister profile |
+
+### 4.5 Properties — `/properties`
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/properties` | Public | Browse/search available approved listings |
+| GET | `/properties/mine` | Authenticated | Retrieve listings owned or authorised for current user |
+| GET | `/properties/:id` | Public | Retrieve property details |
+| POST | `/properties` | Authenticated; verified landlord/agent business rule | Create property as draft |
+| PATCH | `/properties/:id` | Authenticated; owner/authorised agent and verified publisher | Update property |
+| PATCH | `/properties/:id/status` | Authenticated; owner/authorised agent and verified publisher | Change listing status |
+| DELETE | `/properties/:id` | Authenticated; owner/authorised agent and verified publisher | Deactivate listing |
+| POST | `/properties/:id/images` | Authenticated; property manager | Upload property photos |
+| DELETE | `/properties/:id/images/:imageId` | Authenticated; property manager | Delete property photo |
+| POST | `/properties/:id/agents/:agentId/authorization` | Authenticated; property owner rules apply | Authorise agent for property |
+| DELETE | `/properties/:id/agents/:agentId/authorization` | Authenticated; property owner rules apply | Revoke agent authorisation |
+
+**Property creation body**
+
+Required fields:
+
+- `title`: 5–150 characters
+- `description`: 20–5,000 characters
+- `property_type`: 2–80 characters
+- `state`: 2–100 characters
+- `lga`: 2–100 characters
+- `area`: 2–150 characters
+- `rent_amount`: positive number
+- `rent_period`: 3–30 characters
+
+Optional fields:
+
+- `address`
+- `bedrooms` and `bathrooms` (integers 0–50)
+- `amenities` (array of strings, maximum 30)
+- `extra_fees` (array of objects with `name`, optional `amount` and `description`; maximum 30)
+
+New property listings are created with status `draft`.
+
+**Property search query parameters**
+
+| Parameter | Meaning |
+|---|---|
+| `state`, `lga`, `area`, `property_type` | Location/type filters |
+| `min_rent`, `max_rent` | Rent range |
+| `bedrooms`, `bathrooms` | Minimum room counts |
+| `page` | Page number; defaults to 1 |
+| `limit` | Page size; defaults to 20, maximum 50 |
+
+The minimum rent cannot exceed the maximum rent. Public listing results are restricted by the service to available listings with approved lister profiles and verified users.
+
+**Status values**
+
+`draft`, `available`, `unavailable`, `rented`, `deactivated`.
+
+The service enforces allowed status transitions. Moving a listing to `available` also requires an approved lister profile.
+
+**Property photo upload**
+
+Send multipart form data using field name `images`. The upload middleware accepts JPEG, PNG and WebP, up to 10 images per request and 5 MB per image. The service stores image metadata and uploads the assets to Cloudinary.
+
+Property browse/detail responses include image metadata and the listing's `status`, `created_at` and `updated_at` fields.
+
+### 4.6 Seeker Requests — `/seeker-requests`
+
+All routes require authentication.
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/seeker-requests` | Seeker | Publish accommodation request |
+| GET | `/seeker-requests/mine` | Seeker | List own requests |
+| GET | `/seeker-requests` | Landlord, agent or admin; lister approval rules apply to listers | Browse seeker requests |
+| GET | `/seeker-requests/:id` | Seeker, landlord, agent or admin; visibility rules apply | Retrieve request details |
+| PATCH | `/seeker-requests/:id` | Seeker | Update own request |
+| PATCH | `/seeker-requests/:id/status` | Seeker | Change own request status |
+
+**Create request body**
+
+| Field | Rule |
+|---|---|
+| `property_type` | Required string |
+| `state` | Required string |
+| `lga` | Required string |
+| `max_budget` | Required positive number |
+| `description` | Required, 10–3,000 characters |
+| `min_budget` | Optional, cannot exceed max budget |
+| `area` | Optional |
+| `bedrooms`, `bathrooms` | Optional integers 0–50 |
+| `move_in_date` | Optional ISO date in the future |
+
+Browse filters include `state`, `lga`, `area`, `property_type`, `min_budget`, `max_budget`, `bedrooms`, `bathrooms`, `status`, `page` and `limit`. Pagination defaults to page 1 and limit 20; maximum limit is 50.
+
+The browse service returns open requests and applies lister approval checks for landlord/agent access. Public-facing lister views omit the seeker's internal user ID. An empty result is represented by an empty requests array and zero-result pagination.
+
+Request status values: `open`, `closed`.
+
+### 4.7 Enquiries — `/enquiries`
+
+All routes require authentication.
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/enquiries` | Seeker | Send property enquiry |
+| GET | `/enquiries/mine` | Seeker, landlord or agent | Retrieve enquiries relevant to current user |
+| PATCH | `/enquiries/:id` | Seeker, landlord or agent; service rules apply | Update enquiry / lister response |
+
+**Create enquiry body**
+
+```json
+{
+  "property_id": "UUID",
+  "message": "I would like to arrange an inspection of this property.",
+  "phone": "08012345678",
+  "email": "seeker@example.com"
+}
+```
+
+`property_id` and `message` are required. Message length is 10–3,000 characters. Phone and email are optional.
+
+The update validator accepts `lister_response` (2–3,000 characters). Service-level rules determine which participant may perform an update. Enquiry creation and lister response are blocked when either participant has blocked the other.
+
+### 4.8 Property Reports — `/reports`
+
+All routes require authentication.
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| POST | `/reports` | Authenticated user | Report a property listing |
+| GET | `/reports/mine` | Authenticated user | Retrieve own submitted reports |
+
+**Create report body**
+
+```json
+{
+  "property_id": "UUID",
+  "reason": "incorrect_information",
+  "description": "The listing details do not match the information provided."
+}
+```
+
+Allowed reasons:
+
+- `fake_listing`
+- `incorrect_information`
+- `duplicate_listing`
+- `unavailable_property`
+- `suspicious_contact`
+- `other`
+
+Description is required (10–3,000 characters). The service prevents reporting one's own listing and rejects a duplicate open report by the same reporter for the same listing. A report does not automatically establish fraud or deactivate a listing.
+
+### 4.9 Administration — `/admin`
+
+Every route in this group requires authentication and the `admin` role.
+
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/admin/verification-requests` | List verification requests |
+| GET | `/admin/verification-requests/:id` | Retrieve verification request |
+| GET | `/admin/verification-requests/:id/documents/:purpose` | Retrieve verification document |
+| PATCH | `/admin/verification-requests/:id` | Review verification request |
+| PATCH | `/admin/users/:userId/verify` | Verify user account |
+| GET | `/admin/lister-profiles` | List lister profiles for review |
+| PATCH | `/admin/lister-profiles/:id` | Approve or reject lister profile |
+| GET | `/admin/reports` | List property reports |
+| GET | `/admin/reports/:id` | Retrieve report and linked property details |
+| PATCH | `/admin/reports/:id` | Record report review outcome |
+
+**Report queue filters**
+
+- `status`: `pending`, `reviewing`, `resolved`, `dismissed`
+- `reason`: one of the report reasons listed above
+- `page`: defaults to 1
+- `limit`: defaults to 20, maximum 50
+
+**Report review body**
+
+```json
+{
+  "status": "reviewing",
+  "admin_notes": "Review in progress."
+}
+```
+
+Allowed review statuses: `reviewing`, `resolved`, `dismissed`. `admin_notes` is optional. The service records the reviewing administrator and review timestamp. Closed reports cannot be changed again through the review service.
+
+**Lister profile review body**
+
+```json
+{
+  "approval_status": "approved",
+  "review_notes": "Verification documents reviewed."
+}
+```
+
+Allowed `approval_status` values: `approved`, `rejected`.
+
+## 5. Frontend Integration Notes
+
+1. Use the API base URL and version prefix consistently.
+2. Store and send the authentication token according to the frontend's security design; never expose secrets.
+3. Handle `401` by requiring authentication again and `403` as a permission/approval restriction.
+4. Use server-provided pagination metadata rather than assuming a fixed result count.
+5. Render listing `status`, `created_at` and `updated_at`; availability is the status recorded by the lister, not an independent guarantee.
+6. For image uploads, use multipart form data with the exact field name `images`.
+7. Do not expose seeker-only information in lister views or admin-only operations to other roles.
+8. Treat property reports as review submissions, not confirmed fraud findings.
+9. Respect block restrictions and display a clear, non-sensitive error when contact is unavailable.
+
+## 6. Verification and Documentation Scope
+
+The endpoint catalogue is based on the current route registrations and Joi validators. Automated backend tests have passed in the latest recorded CI run, and the Render service was live at the last deployment check. Production authentication and full end-to-end testing have not been completed for every endpoint.
+
+This document does not claim that every endpoint has been independently exercised in production. Before frontend release, verify each integration against the deployed API using test accounts for the relevant roles and record any response-shape differences.
+
+## 7. Source of Truth
+
+When implementation and this document differ, the current backend code is authoritative. Update this document whenever routes, validation rules, role checks, response formats or business rules change.
