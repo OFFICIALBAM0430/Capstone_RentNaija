@@ -70,6 +70,18 @@ const updateMySeekerRequest = async (id, userId, data) => {
   if (!existing) throw new ApiError(404, "Accommodation request not found.");
   if (existing.seeker_id !== userId) throw new ApiError(403, "You can only update your own requests.");
   if (existing.status !== "open") throw new ApiError(422, "Closed requests cannot be edited.");
+
+  // Validate the effective range, including values retained from the existing record.
+  const effectiveMinBudget = data.min_budget !== undefined ? data.min_budget : existing.min_budget;
+  const effectiveMaxBudget = data.max_budget !== undefined ? data.max_budget : existing.max_budget;
+  if (
+    effectiveMinBudget !== null &&
+    effectiveMinBudget !== undefined &&
+    Number(effectiveMinBudget) > Number(effectiveMaxBudget)
+  ) {
+    throw new ApiError(422, "Minimum budget cannot exceed maximum budget.");
+  }
+
   const [request] = await db("seeker_requests").where({ id }).update({ ...data, updated_at: db.fn.now() }).returning("*");
   return request;
 };
