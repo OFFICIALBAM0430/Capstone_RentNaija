@@ -32,6 +32,13 @@ const listReportsForAdmin = async (filters = {}) => {
   const reports = await query.orderBy("property_reports.created_at", "desc").limit(limit).offset((page - 1) * limit);
   return { reports, pagination: { page, limit, total: Number(count), total_pages: Math.ceil(Number(count) / limit) } };
 };
+const getReportForAdmin = async (id) => {
+  const report = await db("property_reports").where({ id }).first();
+  if (!report) throw new ApiError(404, "Property report not found.");
+  const property = await db("properties").where({ id: report.property_id }).first();
+  if (!property) throw new ApiError(404, "Reported property listing not found.");
+  return { ...report, property };
+};
 const reviewReport = async (id, adminId, data) => {
   const report = await db("property_reports").where({ id }).first();
   if (!report) throw new ApiError(404, "Property report not found.");
@@ -42,4 +49,4 @@ const reviewReport = async (id, adminId, data) => {
   }).returning("*");
   return updated;
 };
-module.exports = { createReport, listMyReports, listReportsForAdmin, reviewReport };
+module.exports = { createReport, listMyReports, listReportsForAdmin, getReportForAdmin, reviewReport };
