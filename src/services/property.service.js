@@ -8,7 +8,8 @@ const PUBLIC_PROPERTY_COLUMNS = [
   "properties.property_type", "properties.state", "properties.lga",
   "properties.area", "properties.rent_amount", "properties.rent_period",
   "properties.bedrooms", "properties.bathrooms", "properties.amenities",
-  "properties.extra_fees", "properties.created_at",
+  "properties.extra_fees", "properties.status",
+  "properties.created_at", "properties.updated_at",
 ];
 const PUBLIC_LISTER_COLUMNS = [
   "lister_profiles.id as lister_profile_id",
