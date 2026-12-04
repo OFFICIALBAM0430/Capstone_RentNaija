@@ -1,25 +1,27 @@
 jest.mock("../src/config/database", () => {
-  const query = {
-    where: jest.fn().mockReturnThis(),
-    insert: jest.fn().mockReturnThis(),
-    returning: jest.fn(),
-    orderBy: jest.fn().mockReturnThis(),
-    limit: jest.fn().mockReturnThis(),
-    offset: jest.fn(),
-    clone: jest.fn(),
-  };
-
   const countQuery = {
-    clearSelect: jest.fn().mockReturnThis(),
+    clearSelect: jest.fn(),
     count: jest.fn(),
   };
+  countQuery.clearSelect.mockReturnValue(countQuery);
 
-  query.clone.mockReturnValue(countQuery);
+  const query = {
+    where: jest.fn(),
+    insert: jest.fn(),
+    returning: jest.fn(),
+    orderBy: jest.fn(),
+    limit: jest.fn(),
+    offset: jest.fn(),
+    clone: jest.fn(() => countQuery),
+  };
+  query.where.mockReturnValue(query);
+  query.insert.mockReturnValue(query);
+  query.orderBy.mockReturnValue(query);
+  query.limit.mockReturnValue(query);
 
   const db = jest.fn(() => query);
   db.__query = query;
   db.__countQuery = countQuery;
-
   return db;
 });
 
@@ -29,12 +31,12 @@ const seekerRequestService = require("../src/services/seeker-request.service");
 describe("Seeker request service", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    db.__query.where.mockReturnThis();
-    db.__query.insert.mockReturnThis();
-    db.__query.orderBy.mockReturnThis();
-    db.__query.limit.mockReturnThis();
+    db.__query.where.mockReturnValue(db.__query);
+    db.__query.insert.mockReturnValue(db.__query);
+    db.__query.orderBy.mockReturnValue(db.__query);
+    db.__query.limit.mockReturnValue(db.__query);
     db.__query.clone.mockReturnValue(db.__countQuery);
-    db.__countQuery.clearSelect.mockReturnThis();
+    db.__countQuery.clearSelect.mockReturnValue(db.__countQuery);
   });
 
   test("creates a request and associates it with the authenticated seeker", async () => {
@@ -89,6 +91,7 @@ describe("Seeker request service", () => {
 
     expect(db).toHaveBeenCalledWith("seeker_requests");
     expect(db.__query.where).toHaveBeenCalledWith({ seeker_id: userId });
+    expect(db.__countQuery.count).toHaveBeenCalledWith("* as count");
     expect(result.requests).toEqual(requests);
     expect(result.pagination).toMatchObject({
       page: 1,
