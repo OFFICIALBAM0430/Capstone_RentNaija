@@ -158,6 +158,30 @@ describe("Admin report review service", () => {
     db.__reportsQuery.update.mockReturnValue(db.__reportsQuery);
   });
 
+  test("returns the report reason and full linked listing for admin inspection", async () => {
+    const report = { id: "report-1", property_id: "property-1", reason: "fake_listing", description: "Details do not match." };
+    const property = { id: "property-1", title: "Three Bedroom Flat", status: "available", rent_amount: 2500000 };
+    db.__reportsQuery.first.mockResolvedValue(report);
+    db.__propertiesQuery.first.mockResolvedValue(property);
+
+    await expect(reportService.getReportForAdmin("report-1")).resolves.toEqual({ ...report, property });
+    expect(db).toHaveBeenNthCalledWith(1, "property_reports");
+    expect(db).toHaveBeenNthCalledWith(2, "properties");
+  });
+
+  test("returns 404 when an admin requests a report that does not exist", async () => {
+    db.__reportsQuery.first.mockResolvedValue(null);
+    await expect(reportService.getReportForAdmin("missing-report"))
+      .rejects.toMatchObject({ statusCode: 404 });
+  });
+
+  test("returns 404 when the linked property no longer exists", async () => {
+    db.__reportsQuery.first.mockResolvedValue({ id: "report-1", property_id: "missing-property" });
+    db.__propertiesQuery.first.mockResolvedValue(null);
+    await expect(reportService.getReportForAdmin("report-1"))
+      .rejects.toMatchObject({ statusCode: 404 });
+  });
+
   test("returns 404 when an admin reviews a report that does not exist", async () => {
     db.__reportsQuery.first.mockResolvedValue(null);
 
