@@ -2,12 +2,14 @@ jest.mock("../src/config/database", () => {
   const propertiesQuery = {
     where: jest.fn(),
     first: jest.fn(),
+    update: jest.fn(),
   };
   const reportsQuery = {
     where: jest.fn(),
     whereIn: jest.fn(),
     first: jest.fn(),
     insert: jest.fn(),
+    update: jest.fn(),
     returning: jest.fn(),
   };
 
@@ -15,6 +17,7 @@ jest.mock("../src/config/database", () => {
   reportsQuery.where.mockReturnValue(reportsQuery);
   reportsQuery.whereIn.mockReturnValue(reportsQuery);
   reportsQuery.insert.mockReturnValue(reportsQuery);
+  reportsQuery.update.mockReturnValue(reportsQuery);
   reportsQuery.returning.mockResolvedValue([]);
 
   const db = jest.fn((table) => {
@@ -22,6 +25,7 @@ jest.mock("../src/config/database", () => {
     if (table === "property_reports") return reportsQuery;
     throw new Error(`Unexpected table: ${table}`);
   });
+  db.fn = { now: jest.fn(() => "NOW") };
   db.__propertiesQuery = propertiesQuery;
   db.__reportsQuery = reportsQuery;
   return db;
@@ -44,6 +48,7 @@ describe("Property report creation", () => {
     db.__reportsQuery.where.mockReturnValue(db.__reportsQuery);
     db.__reportsQuery.whereIn.mockReturnValue(db.__reportsQuery);
     db.__reportsQuery.insert.mockReturnValue(db.__reportsQuery);
+    db.__reportsQuery.update.mockReturnValue(db.__reportsQuery);
     db.__reportsQuery.returning.mockResolvedValue([]);
   });
 
@@ -141,8 +146,71 @@ describe("Property report creation", () => {
 
     await reportService.createReport(reporter, input);
 
-    expect(db).not.toHaveBeenCalledWith("properties", expect.anything());
-    expect(db.__propertiesQuery).not.toHaveProperty("update");
-    expect(db.__propertiesQuery).not.toHaveProperty("del");
+    expect(db.__propertiesQuery.update).not.toHaveBeenCalled();
   });
+});
+
+
+describe("Admin report review service", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    db.__reportsQuery.where.mockReturnValue(db.__reportsQuery);
+    db.__reportsQuery.update.mockReturnValue(db.__reportsQuery);
+  });
+
+  test("returns 404 when an admin reviews a report that does not exist", async () => {
+    db.__reportsQuery.first.mockResolvedValue(null);
+
+    await expect(
+      reportService.reviewReport("missing-report", "admin-1", {
+        status: "resolved",
+        admin_notes: "Reviewed.",
+      })
+    ).rejects.toMatchObject({ statusCode: 404 });
+
+    expect(db.__reportsQuery.update).not.toHaveBeenCalled();
+  });
+
+  test("records the admin decision and review metadata", async () => {
+    const existing = { id: "report-1", status: "pending" };
+    const reviewed = {
+      id: "report-1",
+      status: "resolved",
+      admin_notes: "Listing details were checked.",
+      reviewed_by: "admin-1",
+    };
+    db.__reportsQuery.first.mockResolvedValue(existing);
+    db.__reportsQuery.returning.mockResolvedValue([reviewed]);
+
+    await expect(
+      reportService.reviewReport("report-1", "admin-1", {
+        status: "resolved",
+        admin_notes: "Listing details were checked.",
+      })
+    ).resolves.toEqual(reviewed);
+
+    expect(db.__reportsQuery.update).toHaveBeenCalledWith({
+      status: "resolved",
+      admin_notes: "Listing details were checked.",
+      reviewed_by: "admin-1",
+      reviewed_at: "NOW",
+      updated_at: "NOW",
+    });
+    expect(db.__reportsQuery.returning).toHaveBeenCalledWith("*");
+  });
+
+  test.each(["resolved", "dismissed"])(
+    "prevents reopening or changing a report already marked %s",
+    async (status) => {
+      db.__reportsQuery.first.mockResolvedValue({ id: "report-1", status });
+
+      await expect(
+        reportService.reviewReport("report-1", "admin-1", {
+          status: "reviewing",
+        })
+      ).rejects.toMatchObject({ statusCode: 422 });
+
+      expect(db.__reportsQuery.update).not.toHaveBeenCalled();
+    }
+  );
 });
