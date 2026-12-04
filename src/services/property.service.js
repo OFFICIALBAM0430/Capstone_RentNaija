@@ -92,7 +92,10 @@ const getProperty = async (id) => {
     .first();
   if (!property) throw new ApiError(404, "Property not found.");
   const imagesByProperty = await propertyImageService.listImagesByPropertyIds([id]);
-  return { ...property, images: imagesByProperty[id] || [] };
+
+  // Keep the internal account foreign key out of the public property response.
+  const { owner_id, ...publicProperty } = property;
+  return { ...publicProperty, images: imagesByProperty[id] || [] };
 };
 
 const assertOwner = async (id, userId) => {
