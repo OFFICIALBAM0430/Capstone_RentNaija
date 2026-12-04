@@ -2,11 +2,17 @@ jest.mock("../src/config/database", () => {
   const countQuery = {
     clearSelect: jest.fn(),
     count: jest.fn(),
+    countDistinct: jest.fn(),
   };
   countQuery.clearSelect.mockReturnValue(countQuery);
 
   const query = {
     where: jest.fn(),
+    whereILike: jest.fn(),
+    join: jest.fn(),
+    select: jest.fn(),
+    orWhere: jest.fn(),
+    whereNull: jest.fn(),
     insert: jest.fn(),
     returning: jest.fn(),
     first: jest.fn(),
@@ -17,6 +23,11 @@ jest.mock("../src/config/database", () => {
     clone: jest.fn(() => countQuery),
   };
   query.where.mockReturnValue(query);
+  query.whereILike.mockReturnValue(query);
+  query.join.mockReturnValue(query);
+  query.select.mockReturnValue(query);
+  query.orWhere.mockReturnValue(query);
+  query.whereNull.mockReturnValue(query);
   query.insert.mockReturnValue(query);
   query.update.mockReturnValue(query);
   query.orderBy.mockReturnValue(query);
@@ -36,6 +47,11 @@ describe("Seeker request service", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     db.__query.where.mockReturnValue(db.__query);
+    db.__query.whereILike.mockReturnValue(db.__query);
+    db.__query.join.mockReturnValue(db.__query);
+    db.__query.select.mockReturnValue(db.__query);
+    db.__query.orWhere.mockReturnValue(db.__query);
+    db.__query.whereNull.mockReturnValue(db.__query);
     db.__query.insert.mockReturnValue(db.__query);
     db.__query.update.mockReturnValue(db.__query);
     db.__query.orderBy.mockReturnValue(db.__query);
