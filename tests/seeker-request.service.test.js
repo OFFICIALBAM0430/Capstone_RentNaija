@@ -142,8 +142,8 @@ describe("Seeker request service", () => {
       { id: "request-123", seeker_id: userId, property_type: "Flat" },
     ];
 
-    // Knex count() resolves to a single row object in this query chain.
-    db.__countQuery.count.mockResolvedValue({ count: "1" });
+    // Knex count() resolves to an array containing the aggregate row.
+    db.__countQuery.count.mockResolvedValue([{ count: "1" }]);
     db.__query.offset.mockResolvedValue(requests);
 
     const result = await seekerRequestService.listMySeekerRequests(userId);
