@@ -11,7 +11,7 @@ const server = app.listen(PORT, () => {
 });
 
 async function shutdown() {
-    console.log("SHutting down RentNaija API...");
+    console.log("Shutting down RentNaija API...");
 
     server.close(async () => {
         try {
@@ -25,5 +25,5 @@ async function shutdown() {
     });
 }
 
-process.on("SIGNIT", shutdown);
+process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
