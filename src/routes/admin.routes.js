@@ -20,6 +20,7 @@ router.get("/verification-requests", validate(listVerificationSchema, "query"), 
 router.get("/verification-requests/:id", adminController.getVerificationRequest);
 router.patch("/verification-requests/:id", validate(reviewVerificationSchema), adminController.reviewVerificationRequest);
 router.get("/reports", validate(reportListSchema, "query"), reportController.listForAdmin);
+router.get("/reports/:id", validate(reportIdSchema, "params"), reportController.getReportForAdmin);
 router.patch("/reports/:id", validate(reportIdSchema, "params"), validate(reviewReportSchema), reportController.review);
 router.get("/lister-profiles", validate(listListerProfilesSchema, "query"), listerProfileController.listForAdmin);
 router.patch("/lister-profiles/:id", validate(listerProfileIdSchema, "params"), validate(reviewListerProfileSchema), listerProfileController.reviewForAdmin);
