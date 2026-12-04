@@ -15,6 +15,10 @@ const {
   createListerProfileSchema,
   updateListerProfileSchema,
 } = require("../validators/lister-profile.validator");
+const {
+  userIdSchema,
+  createUserBlockSchema,
+} = require("../validators/user-block.validator");
 
 const router = express.Router();
 router.use(authenticate);
@@ -29,5 +33,9 @@ router.patch("/me/lister-profile", validate(updateListerProfileSchema), listerPr
 router.post("/me/verification", validate(submitVerificationSchema), userController.submitVerification);
 router.get("/me/verification", userController.getVerificationStatus);
 router.post("/me/verification/document", uploadIdentityDocument, documentController.uploadIdentityDocument);
+
+router.post("/blocks", validate(createUserBlockSchema), userController.blockUser);
+router.get("/blocks", userController.listBlockedUsers);
+router.delete("/blocks/:userId", validate(userIdSchema, "params"), userController.unblockUser);
 
 module.exports = router;
