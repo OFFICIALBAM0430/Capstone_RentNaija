@@ -20,6 +20,22 @@ describe("Property report validators", () => {
     expect(reviewReportSchema.validate({ status: "resolved", admin_notes: "Listing checked." }).error).toBeUndefined();
     expect(reviewReportSchema.validate({ status: "pending" }).error).toBeTruthy();
   });
+  test("rejects HTML and script markup in admin notes", () => {
+    expect(reviewReportSchema.validate({
+      status: "resolved",
+      admin_notes: "<script>alert(1)</script>",
+    }).error).toBeTruthy();
+    expect(reviewReportSchema.validate({
+      status: "resolved",
+      admin_notes: "<b>Reviewed</b>",
+    }).error).toBeTruthy();
+  });
+  test("accepts ordinary plain-text admin notes", () => {
+    expect(reviewReportSchema.validate({
+      status: "resolved",
+      admin_notes: "Reviewed the listing and confirmed the details.",
+    }).error).toBeUndefined();
+  });
   test("supports report queue filters", () => {
     expect(reportListSchema.validate({ status: "reviewing", page: 1, limit: 10 }).error).toBeUndefined();
   });
