@@ -12,7 +12,7 @@ const reportListSchema = Joi.object({
   limit: Joi.number().integer().min(1).max(50).default(20),
 });
 const rejectHtmlMarkup = (value, helpers) => {
-  if (value && /<\\/?[a-z][^>]*>/i.test(value)) {
+  if (value && /<\/?[a-z][^>]*>/i.test(value)) {
     return helpers.error("string.htmlNotAllowed");
   }
   return value;
