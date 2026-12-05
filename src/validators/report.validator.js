@@ -11,8 +11,18 @@ const reportListSchema = Joi.object({
   page: Joi.number().integer().min(1).default(1),
   limit: Joi.number().integer().min(1).max(50).default(20),
 });
+const rejectHtmlMarkup = (value, helpers) => {
+  if (value && /<\\/?[a-z][^>]*>/i.test(value)) {
+    return helpers.error("string.htmlNotAllowed");
+  }
+  return value;
+};
+
 const reviewReportSchema = Joi.object({
   status: Joi.string().valid("reviewing", "resolved", "dismissed").required(),
-  admin_notes: Joi.string().trim().max(3000).allow("", null),
+  admin_notes: Joi.string().trim().max(3000).custom(rejectHtmlMarkup)
+    .messages({
+      "string.htmlNotAllowed": "{{#label}} must contain plain text only; HTML tags are not allowed",
+    }).allow("", null),
 });
 module.exports = { reportIdSchema, createReportSchema, reportListSchema, reviewReportSchema };
