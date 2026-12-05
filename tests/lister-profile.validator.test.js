@@ -65,6 +65,37 @@ describe("Lister profile validation", () => {
     expect(updateListerProfileSchema.validate({ bio: "<img src=x onerror=alert(1)>" }).error).toBeDefined();
   });
 
+
+  test("rejects HTML markup in display name, business name, and business address", () => {
+    const fields = ["display_name", "business_name", "business_address"];
+    const markup = "<b>Test</b> Landlord";
+
+    for (const field of fields) {
+      expect(createListerProfileSchema.validate({
+        ...validProfile,
+        [field]: markup,
+      }).error).toBeDefined();
+
+      expect(updateListerProfileSchema.validate({
+        [field]: markup,
+      }).error).toBeDefined();
+    }
+  });
+
+  test("accepts plain text and preserves optional empty business fields", () => {
+    expect(createListerProfileSchema.validate({
+      ...validProfile,
+      display_name: "Test Landlord",
+      business_name: "ABC Properties Ltd",
+      business_address: "12 Example Street, Abuja",
+    }).error).toBeUndefined();
+
+    expect(updateListerProfileSchema.validate({
+      business_name: "",
+      business_address: null,
+    }).error).toBeUndefined();
+  });
+
   test("accepts partial updates and rejects empty updates", () => {
     expect(updateListerProfileSchema.validate({ bio: "Experienced landlord" }).error).toBeUndefined();
     expect(updateListerProfileSchema.validate({}).error).toBeDefined();
