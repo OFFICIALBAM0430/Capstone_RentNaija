@@ -20,17 +20,28 @@ const listMyReports = async (userId) => db("property_reports")
     "property_reports.created_at", "property_reports.updated_at")
   .orderBy("property_reports.created_at", "desc");
 const listReportsForAdmin = async (filters = {}) => {
-  const query = db("property_reports").join("properties", "property_reports.property_id", "properties.id")
-    .join("users as reporters", "property_reports.reporter_id", "reporters.id")
-    .select("property_reports.*", "properties.title as property_title", "properties.status as property_status",
-      "reporters.first_name as reporter_first_name", "reporters.last_name as reporter_last_name",
-      "reporters.email as reporter_email");
-  if (filters.status) query.where("property_reports.status", filters.status);
-  if (filters.reason) query.where("property_reports.reason", filters.reason);
-  const [{ count }] = await Promise.all([query.clone().clearSelect().count("property_reports.id as count")]);
-  const page = filters.page || 1; const limit = filters.limit || 20;
-  const reports = await query.orderBy("property_reports.created_at", "desc").limit(limit).offset((page - 1) * limit);
-  return { reports, pagination: { page, limit, total: Number(count), total_pages: Math.ceil(Number(count) / limit) } };
+  const applyFilters = (query) => {
+    if (filters.status) query.where("property_reports.status", filters.status);
+    if (filters.reason) query.where("property_reports.reason", filters.reason);
+    return query;
+  };
+  const page = filters.page || 1;
+  const limit = filters.limit || 20;
+  const countResult = await applyFilters(db("property_reports"))
+    .count({ total: "id" })
+    .first();
+  const total = Number(countResult?.total || 0);
+  const reports = await applyFilters(
+    db("property_reports")
+      .join("properties", "property_reports.property_id", "properties.id")
+      .join("users as reporters", "property_reports.reporter_id", "reporters.id")
+      .select("property_reports.*", "properties.title as property_title", "properties.status as property_status",
+        "reporters.first_name as reporter_first_name", "reporters.last_name as reporter_last_name",
+        "reporters.email as reporter_email")
+  ).orderBy("property_reports.created_at", "desc")
+    .limit(limit)
+    .offset((page - 1) * limit);
+  return { reports, pagination: { page, limit, total, total_pages: Math.ceil(total / limit) } };
 };
 const getReportForAdmin = async (id) => {
   const report = await db("property_reports").where({ id }).first();
