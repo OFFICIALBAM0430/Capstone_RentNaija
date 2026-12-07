@@ -83,7 +83,7 @@ const propertySearchSchema = Joi.object({
   const minPlot = value.min_plot_size ?? value.min_plot_size_sqm;
   const maxPlot = value.max_plot_size ?? value.max_plot_size_sqm;
   if (minPlot !== undefined && maxPlot !== undefined && minPlot > maxPlot) return helpers.error("any.invalid");
-  if (["price_asc", "price_desc"].includes(value.sort) && !value.rent_period) return helpers.error("any.custom", { message: "rent_period is required when sorting by rent so monthly and annual prices are never mixed." });
+  if ((["price_asc", "price_desc"].includes(value.sort) || value.min_rent !== undefined || value.max_rent !== undefined) && !value.rent_period) return helpers.error("any.custom", { message: "rent_period is required for rent ranges and price sorting so monthly and annual prices are never mixed." });
   return value;
 }).messages({ "any.invalid": "Minimum rent, bedroom count or plot size cannot exceed its maximum." });
 
