@@ -151,11 +151,38 @@ const assertApprovedLister = async (userId) => {
   return profile;
 };
 
+const normalizeFees = (fees = []) => {
+  const seen = new Set();
+  return fees.map((fee) => {
+    const name = String(fee.name || "").trim();
+    const key = name.toLowerCase();
+    if (!name || seen.has(key)) throw new ApiError(422, "Move-in fee names must be unique to prevent double-counting.");
+    seen.add(key);
+    const applicability = fee.applicability || (fee.status === "not_applicable" ? "not_applicable" : fee.amount != null ? "applicable" : "unknown");
+    if (!["applicable", "not_applicable", "unknown"].includes(applicability)) throw new ApiError(422, "Invalid fee applicability.");
+    const amountType = fee.amount_type || "fixed";
+    if (!["fixed", "percentage"].includes(amountType)) throw new ApiError(422, "Fee amount_type must be fixed or percentage.");
+    return { name, applicability, amount_type: amountType, amount: fee.amount == null ? null : Number(fee.amount),
+      amount_confirmed: fee.amount_confirmed === true && fee.amount != null, description: fee.description || null };
+  });
+};
+const calculateMoveInCost = (rentAmount, fees = []) => {
+  let total = Number(rentAmount);
+  let confirmed = true;
+  const normalized = Array.isArray(fees) ? fees : [];
+  for (const fee of normalized) {
+    const applicability = fee.applicability || (fee.status === "not_applicable" ? "not_applicable" : fee.amount != null ? "applicable" : "unknown");
+    if (applicability === "not_applicable") continue;
+    if (applicability !== "applicable" || fee.amount_confirmed !== true || fee.amount == null) { confirmed = false; continue; }
+    total += fee.amount_type === "percentage" ? Number(rentAmount) * Number(fee.amount) / 100 : Number(fee.amount);
+  }
+  return { currency: "NGN", rent_amount: Number(rentAmount), fees: normalized,
+    total_amount: confirmed ? Number(total.toFixed(2)) : null, total_status: confirmed ? "confirmed" : "unconfirmed" };
+};
 const serializePropertyJsonFields = (data) => {
   const payload = { ...data };
-  for (const field of ["amenities", "extra_fees"]) {
-    if (Array.isArray(payload[field])) payload[field] = JSON.stringify(payload[field]);
-  }
+  if (Array.isArray(payload.amenities)) payload.amenities = JSON.stringify(payload.amenities);
+  if (Array.isArray(payload.extra_fees)) payload.extra_fees = JSON.stringify(normalizeFees(payload.extra_fees));
   return payload;
 };
 
