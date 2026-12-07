@@ -2,6 +2,8 @@ jest.mock("../src/config/database", () => {
   const query = {
     join: jest.fn().mockReturnThis(),
     where: jest.fn().mockReturnThis(),
+    whereNotNull: jest.fn().mockReturnThis(),
+    whereNull: jest.fn().mockReturnThis(),
     whereILike: jest.fn().mockReturnThis(),
     select: jest.fn().mockReturnThis(),
     clone: jest.fn().mockReturnThis(),
