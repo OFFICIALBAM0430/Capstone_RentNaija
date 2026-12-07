@@ -17,7 +17,7 @@ const propertyFields = {
   is_shared: Joi.boolean(),
   plot_size_sqm: Joi.number().positive().allow(null),
   plot_size: Joi.number().positive().allow(null),
-  plot_size_unit: Joi.string().valid("sqm", "acres", "hectares").default("sqm"),
+  plot_size_unit: Joi.string().valid("sqm", "acres", "hectares"),
 
   rent_amount: Joi.number().positive(),
   rent_period: Joi.string().trim().min(3).max(30),
