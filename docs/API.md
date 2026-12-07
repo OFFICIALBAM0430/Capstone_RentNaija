@@ -391,7 +391,7 @@ Returns the uploaded image, property reference/title, detection/review status, a
 
 `GET /api/v1/admin/duplicate-photo-flags/:id`
 
-Returns the uploaded image, property details, matching images, and similarity scores ordered from highest to lowest. The response includes `advisory_only: true`.
+Returns the uploaded image, property details, and matching images ordered by ascending Hamming distance. Each match includes `hamming_distance` (0–64), `classification`, and a derived `similarity_indicator` calculated as `(64 - hamming_distance) / 64`. This indicator is not a probability. The response includes `advisory_only: true`.
 
 ### Record an administrator's review decision
 
@@ -415,5 +415,5 @@ Allowed `review_status` values:
 
 ### Detection integration status
 
-The database and admin review workflow are prepared. AI/ML service invocation and creation of completed detection results will be connected after the AI/ML team confirms its API contract. Until then, the admin queue will not contain AI-generated matches.
+The backend calls the configured FastAPI service at `POST {DUPLICATE_DETECTION_URL}/search-duplicates` using multipart field `image`. The uploaded file's multipart filename is the RentNaija `property_images.id` UUID plus its image extension; this preserves the existing one-field request contract while allowing the AI/ML service to associate stored hashes with RentNaija records. The service is expected to return `success: true` and a `matches` array whose entries contain `image_id`, integer `hamming_distance` (0–22), and optional `classification`. The backend resolves matching IDs to Cloudinary URLs and property details from PostgreSQL. Results are limited to the first 10 matches. Configure `DUPLICATE_DETECTION_URL`, optional `DUPLICATE_DETECTION_TOKEN`, and optional `DUPLICATE_DETECTION_TIMEOUT_MS` in the backend environment. If the service is unavailable or returns an invalid response, the uploaded image remains saved and its detection record is marked failed; image upload is not rejected. Existing-image hash indexing and the AI service's persistent ID-to-hash mapping must be maintained by the AI/ML service.
 
