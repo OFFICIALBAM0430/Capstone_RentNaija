@@ -370,3 +370,50 @@ This document does not claim that every endpoint has been independently exercise
 ## 7. Source of Truth
 
 When implementation and this document differ, the current backend code is authoritative. Update this document whenever routes, validation rules, role checks, response formats or business rules change.
+
+## Admin duplicate-photo review (US-020)
+
+All endpoints below require a valid administrator Bearer token. Similarity results are advisory only; they are not proof of fraud and do not automatically reject, hide, or deactivate a listing.
+
+### List duplicate-photo review records
+
+`GET /api/v1/admin/duplicate-photo-flags`
+
+Optional query parameters:
+- `detection_status`: `pending`, `completed`, or `failed`
+- `review_status`: `pending`, `confirmed_duplicate`, `not_duplicate`, or `action_taken`
+- `page`: positive integer (default 1)
+- `limit`: integer from 1 to 50 (default 20)
+
+Returns the uploaded image, property reference/title, detection/review status, and number of matched images.
+
+### Get a duplicate-photo review record
+
+`GET /api/v1/admin/duplicate-photo-flags/:id`
+
+Returns the uploaded image, property details, matching images, and similarity scores ordered from highest to lowest. The response includes `advisory_only: true`.
+
+### Record an administrator's review decision
+
+`PATCH /api/v1/admin/duplicate-photo-flags/:id`
+
+Request body:
+
+```json
+{
+  "review_status": "confirmed_duplicate",
+  "admin_notes": "The photos appear to show the same property image."
+}
+```
+
+Allowed `review_status` values:
+- `confirmed_duplicate`: administrator considers the images duplicates
+- `not_duplicate`: administrator considers the match a false positive
+- `action_taken`: administrator reviewed the result and recorded that an action was taken separately
+
+`admin_notes` is optional plain text (maximum 3,000 characters). Only completed detection records can be reviewed. The API records the administrator and review timestamp. These endpoints do not automatically change property or image publication status.
+
+### Detection integration status
+
+The database and admin review workflow are prepared. AI/ML service invocation and creation of completed detection results will be connected after the AI/ML team confirms its API contract. Until then, the admin queue will not contain AI-generated matches.
+
