@@ -46,8 +46,12 @@ const updatePropertyStatus = asyncHandler(async (req, res) => {
   const property = await propertyService.updatePropertyStatus(req.params.id, req.user, (req.validated?.body || req.body).status);
   res.status(200).json(ApiResponse(200, "Property listing status updated.", property));
 });
+const confirmAvailability = asyncHandler(async (req, res) => {
+  const property = await propertyService.confirmAvailability(req.params.id, req.user);
+  res.status(200).json(ApiResponse(200, "Property availability confirmed for 30 days.", property));
+});
 const deleteProperty = asyncHandler(async (req, res) => {
   await propertyService.deleteProperty(req.params.id, req.user);
   res.status(200).json(ApiResponse(200, "Property listing deactivated successfully.", null));
 });
-module.exports = { listProperties, listMyProperties, getProperty, createProperty, authorizeAgent, revokeAgent, uploadPropertyImages, deletePropertyImage, updateProperty, updatePropertyStatus, deleteProperty };
+module.exports = { listProperties, listMyProperties, getProperty, createProperty, authorizeAgent, revokeAgent, uploadPropertyImages, deletePropertyImage, updateProperty, updatePropertyStatus, confirmAvailability, deleteProperty };

@@ -24,5 +24,6 @@ router.post("/:id/images", authenticate, validate(propertyIdSchema, "params"), u
 router.delete("/:id/images/:imageId", authenticate, validate(propertyImageParamsSchema, "params"), controller.deletePropertyImage);
 router.patch("/:id", authenticate, validate(propertyIdSchema, "params"), validate(updatePropertySchema), controller.updateProperty);
 router.patch("/:id/status", authenticate, validate(propertyIdSchema, "params"), validate(updatePropertyStatusSchema), controller.updatePropertyStatus);
+router.post("/:id/confirm-availability", authenticate, validate(propertyIdSchema, "params"), controller.confirmAvailability);
 router.delete("/:id", authenticate, validate(propertyIdSchema, "params"), controller.deleteProperty);
 module.exports = router;

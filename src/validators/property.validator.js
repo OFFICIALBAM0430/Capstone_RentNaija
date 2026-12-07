@@ -8,6 +8,14 @@ const propertyFields = {
   lga: Joi.string().trim().min(2).max(100),
   area: Joi.string().trim().min(2).max(150),
   address: Joi.string().trim().max(255).allow("", null),
+  neighbourhood: Joi.string().trim().max(150).allow("", null),
+  toilets: Joi.number().integer().min(0).max(50),
+  parking_spaces: Joi.number().integer().min(0).max(100),
+  furnishing_status: Joi.string().valid("furnished", "semi_furnished", "unfurnished").allow(null),
+  is_serviced: Joi.boolean(),
+  is_shared: Joi.boolean(),
+  plot_size_sqm: Joi.number().positive().allow(null),
+
   rent_amount: Joi.number().positive(),
   rent_period: Joi.string().trim().min(3).max(30),
   bedrooms: Joi.number().integer().min(0).max(50),
@@ -43,11 +51,27 @@ const propertySearchSchema = Joi.object({
   max_rent: Joi.number().positive(),
   bedrooms: Joi.number().integer().min(0).max(50),
   bathrooms: Joi.number().integer().min(0).max(50),
+  neighbourhood: Joi.string().trim().max(150),
+  rent_period: Joi.string().trim().max(30),
+  min_bedrooms: Joi.number().integer().min(0).max(50),
+  max_bedrooms: Joi.number().integer().min(0).max(50),
+  toilets: Joi.number().integer().min(0).max(50),
+  parking_spaces: Joi.number().integer().min(0).max(100),
+  furnishing_status: Joi.string().valid("furnished", "semi_furnished", "unfurnished"),
+  is_serviced: Joi.boolean(),
+  is_shared: Joi.boolean(),
+  min_plot_size_sqm: Joi.number().min(0),
+  max_plot_size_sqm: Joi.number().positive(),
+  amenities: Joi.alternatives().try(Joi.string().max(80), Joi.array().items(Joi.string().max(80)).max(20)),
+  keyword: Joi.string().trim().max(150),
+  reference: Joi.string().trim().max(30),
+  sort: Joi.string().valid("newest", "oldest", "price_asc", "price_desc").default("newest"),
   page: Joi.number().integer().min(1).default(1),
   limit: Joi.number().integer().min(1).max(50).default(20),
 }).custom((value, helpers) => {
-  if (value.min_rent !== undefined && value.max_rent !== undefined &&
-      value.min_rent > value.max_rent) return helpers.error("any.invalid");
+  if (value.min_rent !== undefined && value.max_rent !== undefined && value.min_rent > value.max_rent) return helpers.error("any.invalid");
+  if (value.min_bedrooms !== undefined && value.max_bedrooms !== undefined && value.min_bedrooms > value.max_bedrooms) return helpers.error("any.invalid");
+  if (value.min_plot_size_sqm !== undefined && value.max_plot_size_sqm !== undefined && value.min_plot_size_sqm > value.max_plot_size_sqm) return helpers.error("any.invalid");
   return value;
 }).messages({ "any.invalid": "Minimum rent cannot exceed maximum rent." });
 

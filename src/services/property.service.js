@@ -6,8 +6,8 @@ const propertyAuthorizationService = require("./property-authorization.service")
 const PUBLIC_PROPERTY_COLUMNS = [
   "properties.id", "properties.title", "properties.description",
   "properties.property_type", "properties.state", "properties.lga",
-  "properties.area", "properties.rent_amount", "properties.rent_period",
-  "properties.bedrooms", "properties.bathrooms", "properties.amenities",
+  "properties.area", "properties.neighbourhood", "properties.rent_amount", "properties.rent_period",
+  "properties.bedrooms", "properties.bathrooms", "properties.toilets", "properties.parking_spaces", "properties.furnishing_status", "properties.is_serviced", "properties.is_shared", "properties.plot_size_sqm", "properties.property_reference", "properties.availability_confirmed_at", "properties.availability_expires_at", "properties.amenities",
   "properties.extra_fees", "properties.status",
   "properties.created_at", "properties.updated_at",
 ];
@@ -33,20 +33,37 @@ const publicListingsQuery = () => db("properties")
   .join("lister_profiles", "properties.owner_id", "lister_profiles.user_id")
   .join("users", "properties.owner_id", "users.id")
   .where("properties.status", "available")
+  .where("properties.availability_expires_at", ">", db.fn.now())
+  .whereNotNull("properties.availability_confirmed_at")
+  .where("users.is_active", true)
   .where("lister_profiles.approval_status", "approved")
   .where("users.verification_status", "verified");
 
 const listProperties = async (filters) => {
-  const { state, lga, area, property_type, min_rent, max_rent, bedrooms, bathrooms, page = 1, limit = 20 } = filters;
+  const { state, lga, area, neighbourhood, property_type, min_rent, max_rent, rent_period, bedrooms, min_bedrooms, max_bedrooms, bathrooms, toilets, parking_spaces, furnishing_status, is_serviced, is_shared, min_plot_size_sqm, max_plot_size_sqm, amenities, keyword, reference, sort = "newest", page = 1, limit = 20 } = filters;
   const query = publicListingsQuery().select([...PUBLIC_PROPERTY_COLUMNS, ...PUBLIC_LISTER_COLUMNS]);
   if (state) query.whereILike("properties.state", state);
   if (lga) query.whereILike("properties.lga", lga);
   if (area) query.whereILike("properties.area", `%${area}%`);
+  if (neighbourhood) query.whereILike("properties.neighbourhood", `%${neighbourhood}%`);
   if (property_type) query.whereILike("properties.property_type", property_type);
+  if (rent_period) query.where("properties.rent_period", rent_period);
   if (min_rent !== undefined) query.where("properties.rent_amount", ">=", min_rent);
   if (max_rent !== undefined) query.where("properties.rent_amount", "<=", max_rent);
   if (bedrooms !== undefined) query.where("properties.bedrooms", ">=", bedrooms);
+  if (min_bedrooms !== undefined) query.where("properties.bedrooms", ">=", min_bedrooms);
+  if (max_bedrooms !== undefined) query.where("properties.bedrooms", "<=", max_bedrooms);
   if (bathrooms !== undefined) query.where("properties.bathrooms", ">=", bathrooms);
+  if (toilets !== undefined) query.where("properties.toilets", ">=", toilets);
+  if (parking_spaces !== undefined) query.where("properties.parking_spaces", ">=", parking_spaces);
+  if (furnishing_status) query.where("properties.furnishing_status", furnishing_status);
+  if (is_serviced !== undefined) query.where("properties.is_serviced", is_serviced);
+  if (is_shared !== undefined) query.where("properties.is_shared", is_shared);
+  if (min_plot_size_sqm !== undefined) query.where("properties.plot_size_sqm", ">=", min_plot_size_sqm);
+  if (max_plot_size_sqm !== undefined) query.where("properties.plot_size_sqm", "<=", max_plot_size_sqm);
+  if (reference) query.whereILike("properties.property_reference", `%${reference}%`);
+  if (keyword) query.where((b) => b.whereILike("properties.title", `%${keyword}%`).orWhereILike("properties.description", `%${keyword}%`).orWhereILike("properties.area", `%${keyword}%`).orWhereILike("properties.neighbourhood", `%${keyword}%`));
+  if (amenities) for (const a of (Array.isArray(amenities) ? amenities : [amenities])) query.whereRaw("properties.amenities @> ?::jsonb", [JSON.stringify([a])]);
 
   const countResult = await query.clone()
     .clearSelect()
@@ -55,8 +72,8 @@ const listProperties = async (filters) => {
     .first();
   const total = Number(countResult?.total ?? 0);
 
-  const rows = await query.orderBy("properties.created_at", "desc")
-    .limit(limit).offset((page - 1) * limit);
+  const order = sort === "price_asc" ? ["properties.rent_amount","asc"] : sort === "price_desc" ? ["properties.rent_amount","desc"] : sort === "oldest" ? ["properties.created_at","asc"] : ["properties.created_at","desc"];
+  const rows = await query.orderBy(order[0], order[1]).limit(limit).offset((page - 1) * limit);
 
   return {
     properties: await attachPropertyImages(rows),
@@ -171,6 +188,25 @@ const updatePropertyStatus = async (id, user, status) => {
   });
 };
 
+const confirmAvailability = async (id, user) => {
+  assertVerifiedPublisher(user);
+  const property = await propertyAuthorizationService.assertCanManageProperty(id, user);
+  if (property.status !== "available") throw new ApiError(422, "Only available listings can be reconfirmed.");
+  await assertApprovedLister(user.id);
+  return db.transaction(async (trx) => {
+    const [updated] = await trx("properties").where({id}).update({
+      availability_confirmed_at: trx.fn.now(),
+      availability_expires_at: trx.raw("NOW() + INTERVAL '30 days'"),
+      updated_at: trx.fn.now(),
+    }).returning("*");
+    await trx("property_availability_history").insert({
+      property_id: id, confirmed_by: user.id, confirmed_at: trx.fn.now(),
+      expires_at: trx.raw("NOW() + INTERVAL '30 days'"),
+    });
+    return updated;
+  });
+};
+
 const deleteProperty = async (id, user) => {
   assertVerifiedPublisher(user);
   await propertyAuthorizationService.assertCanManageProperty(id, user);
@@ -178,4 +214,4 @@ const deleteProperty = async (id, user) => {
     .update({ status: "deactivated", updated_at: db.fn.now() });
 };
 
-module.exports = { listProperties, listMyProperties, getProperty, createProperty, updateProperty, updatePropertyStatus, deleteProperty };
+module.exports = { listProperties, listMyProperties, getProperty, createProperty, updateProperty, updatePropertyStatus, confirmAvailability, deleteProperty };

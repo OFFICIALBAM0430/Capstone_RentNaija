@@ -52,6 +52,8 @@ const createEnquiry = async (user, data) => {
     .join("lister_profiles", "properties.owner_id", "lister_profiles.user_id")
     .where("properties.id", data.property_id)
     .where("properties.status", "available")
+    .where("properties.availability_expires_at", ">", db.fn.now())
+    .whereNotNull("properties.availability_confirmed_at")
     .where("users.is_active", true)
     .where("users.verification_status", "verified")
     .where("lister_profiles.approval_status", "approved")
