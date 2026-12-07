@@ -59,8 +59,15 @@ const listProperties = async (filters) => {
   if (furnishing_status) query.where("properties.furnishing_status", furnishing_status);
   if (is_serviced !== undefined) query.where("properties.is_serviced", is_serviced);
   if (is_shared !== undefined) query.where("properties.is_shared", is_shared);
-  if (min_plot_size_sqm !== undefined) query.where("properties.plot_size_sqm", ">=", min_plot_size_sqm);
-  if (max_plot_size_sqm !== undefined) query.where("properties.plot_size_sqm", "<=", max_plot_size_sqm);
+  const plotFactor = { sqm: 1, acres: 4046.8564224, hectares: 10000 }[plot_size_unit] || 1;
+  const minPlot = min_plot_size ?? min_plot_size_sqm;
+  const maxPlot = max_plot_size ?? max_plot_size_sqm;
+  if (minPlot !== undefined) query.where("properties.plot_size_sqm", ">=", Number(minPlot) * plotFactor);
+  if (maxPlot !== undefined) query.where("properties.plot_size_sqm", "<=", Number(maxPlot) * plotFactor);
+  if (date_added) {
+    const days = { today: 1, week: 7, month: 30 }[date_added];
+    if (days) query.where("properties.published_at", ">=", db.raw("NOW() - (? * INTERVAL '1 day')", [days]));
+  }
   if (reference) query.whereILike("properties.property_reference", `%${reference}%`);
   if (keyword) query.where((b) => b.whereILike("properties.title", `%${keyword}%`).orWhereILike("properties.description", `%${keyword}%`).orWhereILike("properties.area", `%${keyword}%`).orWhereILike("properties.neighbourhood", `%${keyword}%`));
   if (amenities) for (const a of (Array.isArray(amenities) ? amenities : [amenities])) query.whereRaw("properties.amenities @> ?::jsonb", [JSON.stringify([a])]);
@@ -113,6 +120,8 @@ const getProperty = async (id) => {
     .where("properties.id", id)
     .first();
   if (!property) throw new ApiError(404, "Property not found.");
+  await db("properties").where({ id }).increment("views_count", 1);
+  property.views_count = Number(property.views_count || 0) + 1;
   const imagesByProperty = await propertyImageService.listImagesByPropertyIds([id]);
 
   // Keep the internal account foreign key out of the public property response.
@@ -183,8 +192,10 @@ const updatePropertyStatus = async (id, user, status) => {
   }
   if (status === "available") await assertApprovedLister(user.id);
   return db.transaction(async (trx) => {
+    const statusUpdate = { status, updated_at: trx.fn.now() };
+    if (status === "available") statusUpdate.published_at = existing.published_at || trx.fn.now();
     const [property] = await trx("properties").where({ id })
-      .update({ status, updated_at: trx.fn.now() }).returning("*");
+      .update(statusUpdate).returning("*");
     await trx("property_status_history").insert({
       property_id: id,
       changed_by: user.id,
