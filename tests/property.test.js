@@ -89,8 +89,8 @@ describe("property role and ownership permissions", () => {
       rent_period: "yearly",
       amenities: JSON.stringify(["Water supply", "Parking"]),
       extra_fees: JSON.stringify([
-        { name: "Agency fee", amount: 250000 },
-        { name: "Caution fee" },
+        { name: "Agency fee", applicability: "applicable", amount_type: "fixed", amount: 250000, amount_confirmed: false, description: null },
+        { name: "Caution fee", applicability: "unknown", amount_type: "fixed", amount: null, amount_confirmed: false, description: null },
       ]),
       owner_id: "owner-1",
       status: "draft",
@@ -144,7 +144,7 @@ describe("property role and ownership permissions", () => {
     expect(db.__query.update).toHaveBeenCalledWith({
       rent_amount: 3000000,
       rent_period: "yearly",
-      extra_fees: JSON.stringify([{ name: "Service charge" }]),
+      extra_fees: JSON.stringify([{ name: "Service charge", applicability: "unknown", amount_type: "fixed", amount: null, amount_confirmed: false, description: null }]),
       updated_at: "NOW",
     });
     expect(result).toEqual(updated);
