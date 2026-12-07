@@ -3,7 +3,6 @@ const ApiError = require("../utils/ApiError");
 
 const PUBLIC_FIELDS = [
   "id", "display_name", "lister_type", "business_name", "bio",
-  "contact_phone", "contact_email", "business_address",
   "approval_status", "created_at", "updated_at",
 ];
 
