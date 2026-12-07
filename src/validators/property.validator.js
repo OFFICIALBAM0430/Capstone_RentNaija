@@ -5,6 +5,7 @@ const propertyFields = {
   description: Joi.string().trim().min(20).max(5000),
   property_type: Joi.string().trim().min(2).max(80),
   state: Joi.string().trim().min(2).max(100),
+  city: Joi.string().trim().min(2).max(120).allow(null),
   lga: Joi.string().trim().min(2).max(100),
   area: Joi.string().trim().min(2).max(150),
   address: Joi.string().trim().max(255).allow("", null),
@@ -23,9 +24,12 @@ const propertyFields = {
   amenities: Joi.array().items(Joi.string().trim().max(80)).max(30),
   extra_fees: Joi.array().items(Joi.object({
     name: Joi.string().trim().min(2).max(100).required(),
+    applicability: Joi.string().valid("applicable", "not_applicable", "unknown"),
+    amount_type: Joi.string().valid("fixed", "percentage").default("fixed"),
     amount: Joi.number().min(0).allow(null),
+    amount_confirmed: Joi.boolean().default(false),
     description: Joi.string().trim().max(300).allow("", null),
-  })).max(30),
+  })).max(30).unique((a, b) => a.name.trim().toLowerCase() === b.name.trim().toLowerCase()),
 };
 
 const createPropertySchema = Joi.object({
@@ -44,6 +48,7 @@ const updatePropertySchema = Joi.object(propertyFields).min(1);
 
 const propertySearchSchema = Joi.object({
   state: Joi.string().trim().max(100),
+  city: Joi.string().trim().max(120),
   lga: Joi.string().trim().max(100),
   area: Joi.string().trim().max(150),
   property_type: Joi.string().trim().max(80),
@@ -60,8 +65,12 @@ const propertySearchSchema = Joi.object({
   furnishing_status: Joi.string().valid("furnished", "semi_furnished", "unfurnished"),
   is_serviced: Joi.boolean(),
   is_shared: Joi.boolean(),
+  plot_size_unit: Joi.string().valid("sqm", "acres", "hectares").default("sqm"),
+  min_plot_size: Joi.number().min(0),
+  max_plot_size: Joi.number().positive(),
   min_plot_size_sqm: Joi.number().min(0),
   max_plot_size_sqm: Joi.number().positive(),
+  date_added: Joi.string().valid("today", "week", "month"),
   amenities: Joi.alternatives().try(Joi.string().max(80), Joi.array().items(Joi.string().max(80)).max(20)),
   keyword: Joi.string().trim().max(150),
   reference: Joi.string().trim().max(30),
@@ -71,9 +80,12 @@ const propertySearchSchema = Joi.object({
 }).custom((value, helpers) => {
   if (value.min_rent !== undefined && value.max_rent !== undefined && value.min_rent > value.max_rent) return helpers.error("any.invalid");
   if (value.min_bedrooms !== undefined && value.max_bedrooms !== undefined && value.min_bedrooms > value.max_bedrooms) return helpers.error("any.invalid");
-  if (value.min_plot_size_sqm !== undefined && value.max_plot_size_sqm !== undefined && value.min_plot_size_sqm > value.max_plot_size_sqm) return helpers.error("any.invalid");
+  const minPlot = value.min_plot_size ?? value.min_plot_size_sqm;
+  const maxPlot = value.max_plot_size ?? value.max_plot_size_sqm;
+  if (minPlot !== undefined && maxPlot !== undefined && minPlot > maxPlot) return helpers.error("any.invalid");
+  if (["price_asc", "price_desc"].includes(value.sort) && !value.rent_period) return helpers.error("any.custom", { message: "rent_period is required when sorting by rent so monthly and annual prices are never mixed." });
   return value;
-}).messages({ "any.invalid": "Minimum rent cannot exceed maximum rent." });
+}).messages({ "any.invalid": "Minimum rent, bedroom count or plot size cannot exceed its maximum." });
 
 const updatePropertyStatusSchema = Joi.object({
   status: Joi.string().valid("draft", "available", "unavailable", "rented", "deactivated").required(),
