@@ -11,6 +11,7 @@ jest.mock("../src/config/database", () => {
     query[method].mockReturnValue(query);
   }
   const db = jest.fn(() => query);
+  db.fn = { now: jest.fn(() => "NOW") };
   db.__query = query;
   return db;
 });
