@@ -17,7 +17,7 @@ const propertyFields = {
   is_shared: Joi.boolean(),
   plot_size_sqm: Joi.number().positive().allow(null),
   plot_size: Joi.number().positive().allow(null),
-  plot_size_unit: Joi.string().valid("sqm", "acres", "hectares").default("sqm"),
+  plot_size_unit: Joi.string().valid("sqm", "acres", "hectares"),
 
   rent_amount: Joi.number().positive(),
   rent_period: Joi.string().trim().min(3).max(30),
@@ -46,8 +46,7 @@ const createPropertySchema = Joi.object({
   rent_period: propertyFields.rent_period.required(),
 });
 
-const updatePropertySchema = Joi.object(propertyFields)
-  .or(...Object.keys(propertyFields));
+const updatePropertySchema = Joi.object(propertyFields).min(1);
 
 const propertySearchSchema = Joi.object({
   state: Joi.string().trim().max(100),
