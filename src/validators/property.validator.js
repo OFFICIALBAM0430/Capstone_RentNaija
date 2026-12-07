@@ -47,13 +47,7 @@ const createPropertySchema = Joi.object({
 });
 
 const updatePropertySchema = Joi.object(propertyFields)
-  .min(1)
-  .custom((value, helpers) => {
-    if (Object.keys(value).length === 0) {
-      return helpers.error("object.min", { limit: 1 });
-    }
-    return value;
-  });
+  .or(...Object.keys(propertyFields));
 
 const propertySearchSchema = Joi.object({
   state: Joi.string().trim().max(100),
