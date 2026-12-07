@@ -6,10 +6,10 @@ const propertyAuthorizationService = require("./property-authorization.service")
 const PUBLIC_PROPERTY_COLUMNS = [
   "properties.id", "properties.title", "properties.description",
   "properties.property_type", "properties.state", "properties.lga",
-  "properties.area", "properties.neighbourhood", "properties.rent_amount", "properties.rent_period",
+  "properties.area", "properties.city", "properties.neighbourhood", "properties.rent_amount", "properties.rent_period",
   "properties.bedrooms", "properties.bathrooms", "properties.toilets", "properties.parking_spaces", "properties.furnishing_status", "properties.is_serviced", "properties.is_shared", "properties.plot_size_sqm", "properties.property_reference", "properties.availability_confirmed_at", "properties.availability_expires_at", "properties.amenities",
   "properties.extra_fees", "properties.status",
-  "properties.created_at", "properties.updated_at",
+  "properties.created_at", "properties.updated_at", "properties.published_at", "properties.views_count",
 ];
 const PUBLIC_LISTER_COLUMNS = [
   "lister_profiles.id as lister_profile_id",
@@ -40,10 +40,10 @@ const publicListingsQuery = () => db("properties")
   .where("users.verification_status", "verified");
 
 const listProperties = async (filters) => {
-  const { state, lga, area, neighbourhood, property_type, min_rent, max_rent, rent_period, bedrooms, min_bedrooms, max_bedrooms, bathrooms, toilets, parking_spaces, furnishing_status, is_serviced, is_shared, min_plot_size_sqm, max_plot_size_sqm, amenities, keyword, reference, sort = "newest", page = 1, limit = 20 } = filters;
+  const { state, city, lga, area, neighbourhood, property_type, min_rent, max_rent, rent_period, bedrooms, min_bedrooms, max_bedrooms, bathrooms, toilets, parking_spaces, furnishing_status, is_serviced, is_shared, min_plot_size, max_plot_size, plot_size_unit = "sqm", min_plot_size_sqm, max_plot_size_sqm, amenities, keyword, reference, date_added, sort = "newest", page = 1, limit = 20 } = filters;
   const query = publicListingsQuery().select([...PUBLIC_PROPERTY_COLUMNS, ...PUBLIC_LISTER_COLUMNS]);
   if (state) query.whereILike("properties.state", state);
-  if (lga) query.whereILike("properties.lga", lga);
+  if (city) query.whereILike("properties.city", `%${city}%`);\n  if (lga) query.whereILike("properties.lga", lga);
   if (area) query.whereILike("properties.area", `%${area}%`);
   if (neighbourhood) query.whereILike("properties.neighbourhood", `%${neighbourhood}%`);
   if (property_type) query.whereILike("properties.property_type", property_type);
@@ -72,11 +72,16 @@ const listProperties = async (filters) => {
     .first();
   const total = Number(countResult?.total ?? 0);
 
-  const order = sort === "price_asc" ? ["properties.rent_amount","asc"] : sort === "price_desc" ? ["properties.rent_amount","desc"] : sort === "oldest" ? ["properties.created_at","asc"] : ["properties.created_at","desc"];
+  const order = sort === "price_asc" ? ["properties.rent_amount","asc"] : sort === "price_desc" ? ["properties.rent_amount","desc"] : sort === "oldest" ? ["properties.published_at","asc"] : ["properties.published_at","desc"];
   const rows = await query.orderBy(order[0], order[1]).limit(limit).offset((page - 1) * limit);
 
   return {
-    properties: await attachPropertyImages(rows),
+    properties: await attachPropertyImages(rows).then((items) => items.map((item) => ({
+      ...item,
+      photo_count: item.images.length,
+      video_available: false,
+      move_in_cost: calculateMoveInCost(item.rent_amount, item.extra_fees),
+    }))),
     pagination: {
       page,
       limit,
@@ -112,7 +117,9 @@ const getProperty = async (id) => {
 
   // Keep the internal account foreign key out of the public property response.
   const { owner_id, ...publicProperty } = property;
-  return { ...publicProperty, images: imagesByProperty[id] || [] };
+  const images = imagesByProperty[id] || [];
+  return { ...publicProperty, images, photo_count: images.length, video_available: false,
+    move_in_cost: calculateMoveInCost(publicProperty.rent_amount, publicProperty.extra_fees) };
 };
 
 const assertOwner = async (id, userId) => {
@@ -214,4 +221,4 @@ const deleteProperty = async (id, user) => {
     .update({ status: "deactivated", updated_at: db.fn.now() });
 };
 
-module.exports = { listProperties, listMyProperties, getProperty, createProperty, updateProperty, updatePropertyStatus, confirmAvailability, deleteProperty };
+module.exports = { listProperties, listMyProperties, getProperty, createProperty, updateProperty, updatePropertyStatus, confirmAvailability, deleteProperty, calculateMoveInCost };
