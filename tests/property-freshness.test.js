@@ -20,6 +20,7 @@ jest.mock("../src/config/database", () => {
     }]).then(resolve, reject),
   };
   const db = jest.fn(() => query);
+  db.fn = { now: jest.fn(() => "NOW") };
   db.__query = query;
   return db;
 });
