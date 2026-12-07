@@ -16,6 +16,10 @@ const getProperty = asyncHandler(async (req, res) => {
   const property = await propertyService.getProperty(req.params.id);
   res.status(200).json(ApiResponse(200, "Property retrieved successfully.", property));
 });
+const getPropertyContact = asyncHandler(async (req, res) => {
+  const contact = await propertyService.getPropertyContact(req.params.id, req.user);
+  res.status(200).json(ApiResponse(200, "Advertiser contact retrieved successfully.", contact));
+});
 const createProperty = asyncHandler(async (req, res) => {
   const property = await propertyService.createProperty(req.user, req.validated?.body || req.body);
   res.status(201).json(ApiResponse(201, "Property listing created as draft.", property));
@@ -54,4 +58,4 @@ const deleteProperty = asyncHandler(async (req, res) => {
   await propertyService.deleteProperty(req.params.id, req.user);
   res.status(200).json(ApiResponse(200, "Property listing deactivated successfully.", null));
 });
-module.exports = { listProperties, listMyProperties, getProperty, createProperty, authorizeAgent, revokeAgent, uploadPropertyImages, deletePropertyImage, updateProperty, updatePropertyStatus, confirmAvailability, deleteProperty };
+module.exports = { listProperties, listMyProperties, getProperty, getPropertyContact, createProperty, authorizeAgent, revokeAgent, uploadPropertyImages, deletePropertyImage, updateProperty, updatePropertyStatus, confirmAvailability, deleteProperty };
