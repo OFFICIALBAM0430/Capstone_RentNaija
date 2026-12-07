@@ -101,6 +101,7 @@ describe("Property validation", () => {
       state: "Lagos",
       min_rent: 500000,
       max_rent: 3000000,
+      rent_period: "yearly",
       page: 1,
       limit: 20,
     });
