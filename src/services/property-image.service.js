@@ -4,6 +4,7 @@ const cloudinary = require("../config/cloudinary");
 const db = require("../config/database");
 const ApiError = require("../utils/ApiError");
 const propertyAuthorizationService = require("./property-authorization.service");
+const duplicatePhotoReviewService = require("./duplicate-photo-review.service");
 
 const uploadToCloudinary = (file, propertyId) => new Promise((resolve, reject) => {
   const stream = cloudinary.uploader.upload_stream({
@@ -27,9 +28,15 @@ const uploadPropertyImages = async (propertyId, user, files = []) => {
         public_id: result.public_id, format: result.format, bytes: result.bytes,
         width: result.width || null, height: result.height || null,
       };
-      // Track the remote asset before inserting metadata, so DB failures roll it back too.
       uploaded.push(record);
       await db("property_images").insert(record);
+
+      // Best-effort advisory detection. A FastAPI outage must not fail the upload.
+      try {
+        await duplicatePhotoReviewService.detectDuplicatePhoto(record, file);
+      } catch (error) {
+        // Detection failures are isolated from the core property-image upload flow.
+      }
     }
     return uploaded;
   } catch (error) {
