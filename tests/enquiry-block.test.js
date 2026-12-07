@@ -2,12 +2,14 @@ jest.mock("../src/config/database", () => {
   const query = {
     join: jest.fn(),
     where: jest.fn(),
+    whereNotNull: jest.fn(),
+    whereNull: jest.fn(),
     select: jest.fn(),
     first: jest.fn(),
     insert: jest.fn(),
     returning: jest.fn(),
   };
-  for (const method of ["join", "where", "select", "insert"]) {
+  for (const method of ["join", "where", "whereNotNull", "whereNull", "select", "insert"]) {
     query[method].mockReturnValue(query);
   }
   const db = jest.fn(() => query);
