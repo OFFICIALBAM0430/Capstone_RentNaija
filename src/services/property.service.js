@@ -43,15 +43,16 @@ const listProperties = async (filters) => {
   const { state, city, lga, area, neighbourhood, property_type, min_rent, max_rent, rent_period, bedrooms, min_bedrooms, max_bedrooms, bathrooms, toilets, parking_spaces, furnishing_status, is_serviced, is_shared, min_plot_size, max_plot_size, plot_size_unit = "sqm", min_plot_size_sqm, max_plot_size_sqm, amenities, keyword, reference, date_added, sort = "newest", page = 1, limit = 20 } = filters;
   const query = publicListingsQuery().select([...PUBLIC_PROPERTY_COLUMNS, ...PUBLIC_LISTER_COLUMNS]);
   if (state) query.whereILike("properties.state", state);
-  if (city) query.whereILike("properties.city", `%${city}%`);\n  if (lga) query.whereILike("properties.lga", lga);
+  if (city) query.whereILike("properties.city", `%${city}%`);
+  if (lga) query.whereILike("properties.lga", lga);
   if (area) query.whereILike("properties.area", `%${area}%`);
   if (neighbourhood) query.whereILike("properties.neighbourhood", `%${neighbourhood}%`);
   if (property_type) query.whereILike("properties.property_type", property_type);
   if (rent_period) query.where("properties.rent_period", rent_period);
   if (min_rent !== undefined) query.where("properties.rent_amount", ">=", min_rent);
   if (max_rent !== undefined) query.where("properties.rent_amount", "<=", max_rent);
-  if (bedrooms !== undefined) query.where("properties.bedrooms", ">=", bedrooms);
-  if (min_bedrooms !== undefined) query.where("properties.bedrooms", ">=", min_bedrooms);
+  const bedroomMinimum = min_bedrooms ?? bedrooms;
+  if (bedroomMinimum !== undefined) query.where("properties.bedrooms", ">=", bedroomMinimum);
   if (max_bedrooms !== undefined) query.where("properties.bedrooms", "<=", max_bedrooms);
   if (bathrooms !== undefined) query.where("properties.bathrooms", ">=", bathrooms);
   if (toilets !== undefined) query.where("properties.toilets", ">=", toilets);
@@ -181,6 +182,15 @@ const calculateMoveInCost = (rentAmount, fees = []) => {
 };
 const serializePropertyJsonFields = (data) => {
   const payload = { ...data };
+  if (payload.plot_size !== undefined) {
+    const factor = { sqm: 1, acres: 4046.8564224, hectares: 10000 }[payload.plot_size_unit || "sqm"];
+    if (!factor) throw new ApiError(422, "plot_size_unit must be sqm, acres or hectares.");
+    payload.plot_size_sqm = Number(payload.plot_size) * factor;
+    delete payload.plot_size;
+    delete payload.plot_size_unit;
+  } else if (payload.plot_size_unit !== undefined) {
+    delete payload.plot_size_unit;
+  }
   if (Array.isArray(payload.amenities)) payload.amenities = JSON.stringify(payload.amenities);
   if (Array.isArray(payload.extra_fees)) payload.extra_fees = JSON.stringify(normalizeFees(payload.extra_fees));
   return payload;

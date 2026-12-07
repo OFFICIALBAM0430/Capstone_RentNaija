@@ -16,6 +16,8 @@ const propertyFields = {
   is_serviced: Joi.boolean(),
   is_shared: Joi.boolean(),
   plot_size_sqm: Joi.number().positive().allow(null),
+  plot_size: Joi.number().positive().allow(null),
+  plot_size_unit: Joi.string().valid("sqm", "acres", "hectares").default("sqm"),
 
   rent_amount: Joi.number().positive(),
   rent_period: Joi.string().trim().min(3).max(30),
@@ -83,6 +85,7 @@ const propertySearchSchema = Joi.object({
   const minPlot = value.min_plot_size ?? value.min_plot_size_sqm;
   const maxPlot = value.max_plot_size ?? value.max_plot_size_sqm;
   if (minPlot !== undefined && maxPlot !== undefined && minPlot > maxPlot) return helpers.error("any.invalid");
+  if (value.plot_size !== undefined && value.plot_size_unit === undefined) value.plot_size_unit = "sqm";
   if ((["price_asc", "price_desc"].includes(value.sort) || value.min_rent !== undefined || value.max_rent !== undefined) && !value.rent_period) return helpers.error("any.custom", { message: "rent_period is required for rent ranges and price sorting so monthly and annual prices are never mixed." });
   return value;
 }).messages({ "any.invalid": "Minimum rent, bedroom count or plot size cannot exceed its maximum." });
