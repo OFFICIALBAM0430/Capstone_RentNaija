@@ -144,7 +144,12 @@ const updateEnquiry = async (id, user, data) => {
   }
 
   if (canRespond) {
+    // A delegated agent is a separate party to the conversation. Check blocks
+    // against both the property owner and the agent who is actually responding.
     await assertNotBlocked(enquiry.seeker_id, enquiry.lister_id);
+    if (user.id !== enquiry.lister_id) {
+      await assertNotBlocked(enquiry.seeker_id, user.id);
+    }
     if (!data.lister_response || data.lister_response.trim().length < 2) {
       throw new ApiError(422, "A response message is required.");
     }
