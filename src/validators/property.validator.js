@@ -46,7 +46,14 @@ const createPropertySchema = Joi.object({
   rent_period: propertyFields.rent_period.required(),
 });
 
-const updatePropertySchema = Joi.object(propertyFields).min(1);
+const updatePropertySchema = Joi.object(propertyFields)
+  .min(1)
+  .custom((value, helpers) => {
+    if (Object.keys(value).length === 0) {
+      return helpers.error("object.min", { limit: 1 });
+    }
+    return value;
+  });
 
 const propertySearchSchema = Joi.object({
   state: Joi.string().trim().max(100),
