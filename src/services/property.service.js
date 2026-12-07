@@ -17,8 +17,6 @@ const PUBLIC_LISTER_COLUMNS = [
   "lister_profiles.lister_type",
   "lister_profiles.business_name as lister_business_name",
   "lister_profiles.bio as lister_bio",
-  "lister_profiles.contact_phone as lister_contact_phone",
-  "lister_profiles.contact_email as lister_contact_email",
 ];
 
 const attachPropertyImages = async (properties) => {
@@ -130,6 +128,40 @@ const getProperty = async (id) => {
   const images = imagesByProperty[id] || [];
   return { ...publicProperty, images, photo_count: images.length, video_available: false,
     move_in_cost: calculateMoveInCost(publicProperty.rent_amount, publicProperty.extra_fees) };
+};
+
+
+const getPropertyContact = async (id, user) => {
+  if (!user || user.role !== "seeker") {
+    throw new ApiError(403, "Only authenticated seekers can access advertiser contact details.");
+  }
+  const property = await db("properties")
+    .join("lister_profiles", "properties.owner_id", "lister_profiles.user_id")
+    .join("users", "properties.owner_id", "users.id")
+    .where("properties.id", id)
+    .where("properties.status", "available")
+    .where("properties.availability_expires_at", ">", db.fn.now())
+    .whereNotNull("properties.availability_confirmed_at")
+    .where("users.is_active", true)
+    .where("users.verification_status", "verified")
+    .where("lister_profiles.approval_status", "approved")
+    .select("properties.owner_id", "lister_profiles.display_name",
+      "lister_profiles.contact_phone", "lister_profiles.contact_email")
+    .first();
+  if (!property) throw new ApiError(404, "Available property not found.");
+  if (property.owner_id === user.id) throw new ApiError(422, "You cannot contact yourself about your own property.");
+  const blocked = await db("user_blocks")
+    .where({ blocker_id: user.id, blocked_id: property.owner_id })
+    .first("id") || await db("user_blocks")
+    .where({ blocker_id: property.owner_id, blocked_id: user.id })
+    .first("id");
+  if (blocked) throw new ApiError(403, "Contact is unavailable because one user has blocked the other.");
+  return {
+    advertiser_name: property.display_name,
+    phone: property.contact_phone || null,
+    whatsapp_phone: property.contact_phone || null,
+    email: property.contact_email || null,
+  };
 };
 
 const assertOwner = async (id, userId) => {
@@ -269,4 +301,4 @@ const deleteProperty = async (id, user) => {
     .update({ status: "deactivated", updated_at: db.fn.now() });
 };
 
-module.exports = { listProperties, listMyProperties, getProperty, createProperty, updateProperty, updatePropertyStatus, confirmAvailability, deleteProperty, calculateMoveInCost };
+module.exports = { listProperties, listMyProperties, getProperty, getPropertyContact, createProperty, updateProperty, updatePropertyStatus, confirmAvailability, deleteProperty, calculateMoveInCost };
