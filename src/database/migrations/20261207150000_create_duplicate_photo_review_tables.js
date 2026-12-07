@@ -22,11 +22,13 @@ exports.up = async function (knex) {
       .references("id").inTable("duplicate_photo_checks").onDelete("CASCADE");
     table.uuid("matched_image_id").notNullable()
       .references("id").inTable("property_images").onDelete("CASCADE");
-    table.decimal("similarity_score", 6, 5).notNullable();
+    table.integer("hamming_distance").notNullable();
+    table.string("classification", 50).notNullable().defaultTo("potential_duplicate");
     table.timestamp("created_at", { useTz: true }).notNullable().defaultTo(knex.fn.now());
     table.unique(["check_id", "matched_image_id"]);
-    table.check("similarity_score >= 0 AND similarity_score <= 1", [], "duplicate_photo_matches_similarity_score_check");
+    table.check("hamming_distance >= 0 AND hamming_distance <= 64", [], "duplicate_photo_matches_hamming_distance_check");
     table.index(["matched_image_id"]);
+    table.index(["check_id", "hamming_distance"]);
   });
 };
 
