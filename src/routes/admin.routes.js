@@ -9,6 +9,12 @@ const { reviewListerProfileSchema, listerProfileIdSchema, listListerProfilesSche
 const adminDocumentController = require("../controllers/admin-document.controller");
 const reportController = require("../controllers/report.controller");
 const { reportIdSchema, reportListSchema, reviewReportSchema } = require("../validators/report.validator");
+const duplicatePhotoReviewController = require("../controllers/duplicate-photo-review.controller");
+const {
+  duplicatePhotoFlagIdSchema,
+  duplicatePhotoFlagListSchema,
+  reviewDuplicatePhotoFlagSchema,
+} = require("../validators/duplicate-photo-review.validator");
 
 const router = express.Router();
 router.use(authenticate);
@@ -19,6 +25,9 @@ router.get("/verification-requests/:id/documents/:purpose", adminDocumentControl
 router.get("/verification-requests", validate(listVerificationSchema, "query"), adminController.listVerificationRequests);
 router.get("/verification-requests/:id", adminController.getVerificationRequest);
 router.patch("/verification-requests/:id", validate(reviewVerificationSchema), adminController.reviewVerificationRequest);
+router.get("/duplicate-photo-flags", validate(duplicatePhotoFlagListSchema, "query"), duplicatePhotoReviewController.list);
+router.get("/duplicate-photo-flags/:id", validate(duplicatePhotoFlagIdSchema, "params"), duplicatePhotoReviewController.get);
+router.patch("/duplicate-photo-flags/:id", validate(duplicatePhotoFlagIdSchema, "params"), validate(reviewDuplicatePhotoFlagSchema), duplicatePhotoReviewController.review);
 router.get("/reports", validate(reportListSchema, "query"), reportController.listForAdmin);
 router.get("/reports/:id", validate(reportIdSchema, "params"), reportController.getReportForAdmin);
 router.patch("/reports/:id", validate(reportIdSchema, "params"), validate(reviewReportSchema), reportController.review);
