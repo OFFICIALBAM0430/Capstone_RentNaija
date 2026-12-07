@@ -9,6 +9,14 @@ const listDuplicatePhotoFlags = async ({ detection_status, review_status, page =
   const applyFilters = (query) => {
     if (detection_status) query.where("checks.detection_status", detection_status);
     if (review_status) query.where("checks.review_status", review_status);
+    // The review queue should contain actual potential matches, not every clean upload.
+    if (detection_status !== "failed") {
+      query.whereExists(function () {
+        this.select(db.raw("1"))
+          .from("duplicate_photo_matches as queue_matches")
+          .whereRaw("queue_matches.check_id = checks.id");
+      });
+    }
     return query;
   };
 
