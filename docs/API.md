@@ -370,3 +370,50 @@ This document does not claim that every endpoint has been independently exercise
 ## 7. Source of Truth
 
 When implementation and this document differ, the current backend code is authoritative. Update this document whenever routes, validation rules, role checks, response formats or business rules change.
+
+## Admin duplicate-photo review (US-020)
+
+All endpoints below require a valid administrator Bearer token. Similarity results are advisory only; they are not proof of fraud and do not automatically reject, hide, or deactivate a listing.
+
+### List duplicate-photo review records
+
+`GET /api/v1/admin/duplicate-photo-flags`
+
+Optional query parameters:
+- `detection_status`: `pending`, `completed`, or `failed`
+- `review_status`: `pending`, `confirmed_duplicate`, `not_duplicate`, or `action_taken`
+- `page`: positive integer (default 1)
+- `limit`: integer from 1 to 50 (default 20)
+
+Returns the uploaded image, property reference/title, detection/review status, and number of matched images.
+
+### Get a duplicate-photo review record
+
+`GET /api/v1/admin/duplicate-photo-flags/:id`
+
+Returns the uploaded image, property details, and matching images ordered by ascending Hamming distance. Each match includes `hamming_distance` (0–64), `classification`, and a derived `similarity_indicator` calculated as `(64 - hamming_distance) / 64`. This indicator is not a probability. The response includes `advisory_only: true`.
+
+### Record an administrator's review decision
+
+`PATCH /api/v1/admin/duplicate-photo-flags/:id`
+
+Request body:
+
+```json
+{
+  "review_status": "confirmed_duplicate",
+  "admin_notes": "The photos appear to show the same property image."
+}
+```
+
+Allowed `review_status` values:
+- `confirmed_duplicate`: administrator considers the images duplicates
+- `not_duplicate`: administrator considers the match a false positive
+- `action_taken`: administrator reviewed the result and recorded that an action was taken separately
+
+`admin_notes` is optional plain text (maximum 3,000 characters). Only completed detection records can be reviewed. The API records the administrator and review timestamp. These endpoints do not automatically change property or image publication status.
+
+### Detection integration status
+
+The backend calls the configured FastAPI service at `POST {DUPLICATE_DETECTION_URL}/search-duplicates` using multipart field `image`. The uploaded file's multipart filename is the RentNaija `property_images.id` UUID plus its image extension; this preserves the existing one-field request contract while allowing the AI/ML service to associate stored hashes with RentNaija records. The service is expected to return `success: true` and a `matches` array whose entries contain `image_id`, integer `hamming_distance` (0–22), and optional `classification`. The backend resolves matching IDs to Cloudinary URLs and property details from PostgreSQL. Results are limited to the first 10 matches. Configure `DUPLICATE_DETECTION_URL`, optional `DUPLICATE_DETECTION_TOKEN`, and optional `DUPLICATE_DETECTION_TIMEOUT_MS` in the backend environment. If the service is unavailable or returns an invalid response, the uploaded image remains saved and its detection record is marked failed; image upload is not rejected. Existing-image hash indexing and the AI service's persistent ID-to-hash mapping must be maintained by the AI/ML service.
+
