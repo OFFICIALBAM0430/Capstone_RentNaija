@@ -112,10 +112,11 @@ const detectDuplicatePhoto = async (image, file) => {
     const extension = (image.format || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "") || "jpg";
     form.append("image", new Blob([file.buffer], { type: file.mimetype || "application/octet-stream" }), `${image.id}.${extension}`);
 
-    const headers = {};
-    if (process.env.DUPLICATE_DETECTION_TOKEN) {
-      headers.Authorization = `Bearer ${process.env.DUPLICATE_DETECTION_TOKEN}`;
+    const apiKey = process.env.DUPLICATE_DETECTION_API_KEY;
+    if (!apiKey) {
+      throw new Error("Duplicate detection API key is not configured.");
     }
+    const headers = { "x-api-key": apiKey };
 
     const timeoutMs = Math.min(Math.max(Number(process.env.DUPLICATE_DETECTION_TIMEOUT_MS) || 8000, 1000), 20000);
     const response = await fetch(`${serviceUrl.replace(/\/$/, "")}/search-duplicates`, {
