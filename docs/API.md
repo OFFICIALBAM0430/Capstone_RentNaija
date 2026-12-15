@@ -195,13 +195,32 @@ New property listings are created with status `draft`.
 
 | Parameter | Meaning |
 |---|---|
-| `state`, `lga`, `area`, `property_type` | Location/type filters |
-| `min_rent`, `max_rent` | Rent range |
-| `bedrooms`, `bathrooms` | Minimum room counts |
+| `state`, `city`, `lga`, `area`, `neighbourhood` | Combine state, city/area, LGA and neighbourhood location filters |
+| `property_type` | Property category/type, e.g. self contain, mini flat, flat, house, duplex or bungalow; matched against stored listing type |
+| `min_rent`, `max_rent`, `rent_period` | Inclusive base-rent range. Supply `rent_period` with either rent bound so annual and monthly prices are not mixed |
+| `rent_period` | Match the listing payment period |
+| `bedrooms`, `min_bedrooms`, `max_bedrooms` | Minimum bedroom count or inclusive range; use `min_bedrooms=6` for 6+ |
+| `bathrooms`, `toilets`, `parking_spaces` | Minimum counts |
+| `furnishing_status` | `furnished`, `semi_furnished` or `unfurnished` |
+| `is_serviced`, `is_shared` | Boolean property attributes |
+| `min_plot_size`, `max_plot_size`, `plot_size_unit` | Plot-size range in `sqm`, `acres` or `hectares`; stored and compared in square metres |
+| `amenities` | One amenity or an array; all supplied values must be present |
+| `keyword` | Search title, description, area and neighbourhood |
+| `reference` | Partial property-reference match |
+| `date_added` | `today`, `week` or `month`, based on publication date |
+| `sort` | `newest` (default), `oldest`, `price_asc` or `price_desc` |
 | `page` | Page number; defaults to 1 |
 | `limit` | Page size; defaults to 20, maximum 50 |
 
-The minimum rent cannot exceed the maximum rent. Public listing results are restricted by the service to available listings with approved lister profiles and verified users.
+Filters can be combined in one request. Minimum values cannot exceed their corresponding maximum values. Rent-range filtering and price sorting require `rent_period` so monthly and annual rents are never compared as if they were equivalent. Price sorting compares the stored base rent, not the move-in total. Public listing results are restricted to available, unexpired listings with a recorded availability confirmation, approved lister profiles and verified active users.
+
+**Public property card/detail data**
+
+Browse and detail responses expose the structured listing fields where supplied: title, property type, state/city/LGA/area/neighbourhood, base rent and period, bedrooms, bathrooms, toilets, parking spaces, furnishing/serviced/shared attributes, plot size, amenities, property reference, publication/update timestamps, availability confirmation/expiry, status, advertiser profile summary, image gallery and photo count. Video support is not part of this API.
+
+**Move-in cost calculation**
+
+The response includes `move_in_cost` with rent, itemised fees, currency and `total_status`. A fee marked not applicable is excluded. The total is returned only when every applicable fee has a confirmed amount; otherwise `total_amount` is `null` and `total_status` is `unconfirmed`. Percentage fees are calculated against the listing's base rent. This avoids presenting an incomplete estimate as a confirmed amount due.
 
 **Status values**
 
@@ -415,5 +434,5 @@ Allowed `review_status` values:
 
 ### Detection integration status
 
-The backend calls the configured FastAPI service at `POST {DUPLICATE_DETECTION_URL}/search-duplicates` using multipart field `image`. The uploaded file's multipart filename is the RentNaija `property_images.id` UUID plus its image extension; this preserves the existing one-field request contract while allowing the AI/ML service to associate stored hashes with RentNaija records. The service is expected to return `success: true` and a `matches` array whose entries contain `image_id`, integer `hamming_distance` (0–22), and optional `classification`. The backend resolves matching IDs to Cloudinary URLs and property details from PostgreSQL. Results are limited to the first 10 matches. Configure `DUPLICATE_DETECTION_URL`, optional `DUPLICATE_DETECTION_TOKEN`, and optional `DUPLICATE_DETECTION_TIMEOUT_MS` in the backend environment. If the service is unavailable or returns an invalid response, the uploaded image remains saved and its detection record is marked failed; image upload is not rejected. Existing-image hash indexing and the AI service's persistent ID-to-hash mapping must be maintained by the AI/ML service.
+The backend calls the configured FastAPI service at `POST {DUPLICATE_DETECTION_URL}/search-duplicates` using multipart field `image` and the `x-api-key` header. The uploaded file's multipart filename is the RentNaija `property_images.id` UUID plus its image extension; this preserves the existing one-field request contract while allowing the AI/ML service to associate stored hashes with RentNaija records. The service is expected to return `success: true` and a `matches` array whose entries contain `image_id`, integer `hamming_distance` (0–22), and optional `classification`. The backend resolves matching IDs to Cloudinary URLs and property details from PostgreSQL. Results are limited to the first 10 matches. Configure `DUPLICATE_DETECTION_URL`, `DUPLICATE_DETECTION_API_KEY`, and optional `DUPLICATE_DETECTION_TIMEOUT_MS` in the backend environment. If the service is unavailable or returns an invalid response, the uploaded image remains saved and its detection record is marked failed; image upload is not rejected. Existing-image hash indexing and the AI service's persistent ID-to-hash mapping must be maintained by the AI/ML service.
 
