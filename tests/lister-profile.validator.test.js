@@ -11,8 +11,33 @@ describe("Lister profile validation", () => {
     display_name: "Adebayo Properties",
     lister_type: "authorised_agent",
     contact_phone: "+2348012345678",
+    whatsapp_phone: "+2348012345678",
     contact_email: "contact@example.com",
   };
+
+  test("requires a valid WhatsApp number when creating a profile", () => {
+    const profileWithoutWhatsapp = {
+      display_name: "Adebayo Properties",
+      lister_type: "authorised_agent",
+      contact_phone: "+2348012345678",
+      contact_email: "contact@example.com",
+    };
+
+    expect(createListerProfileSchema.validate(profileWithoutWhatsapp).error).toBeDefined();
+    expect(createListerProfileSchema.validate({
+      ...validProfile,
+      whatsapp_phone: "not-a-phone",
+    }).error).toBeDefined();
+  });
+
+  test("accepts a valid WhatsApp number as a partial update", () => {
+    expect(updateListerProfileSchema.validate({
+      whatsapp_phone: "+2348098765432",
+    }).error).toBeUndefined();
+    expect(updateListerProfileSchema.validate({
+      whatsapp_phone: "not-a-phone",
+    }).error).toBeDefined();
+  });
 
   test("accepts a valid authorised agent profile", () => {
     expect(createListerProfileSchema.validate(validProfile).error).toBeUndefined();

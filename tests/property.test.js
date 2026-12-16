@@ -3,6 +3,9 @@ jest.mock("../src/config/database", () => {
     where: jest.fn().mockReturnThis(),
     whereNull: jest.fn().mockReturnThis(),
     whereIn: jest.fn().mockReturnThis(),
+    join: jest.fn().mockReturnThis(),
+    whereNotNull: jest.fn().mockReturnThis(),
+    select: jest.fn().mockReturnThis(),
     del: jest.fn().mockResolvedValue(0),
     orderBy: jest.fn(),
     first: jest.fn(),
@@ -148,5 +151,39 @@ describe("property role and ownership permissions", () => {
       updated_at: "NOW",
     });
     expect(result).toEqual(updated);
+  });
+
+  test("returns the WhatsApp number separately from the contact phone", async () => {
+    const propertyContact = {
+      owner_id: "owner-1",
+      display_name: "Test Lister",
+      contact_phone: "08012345678",
+      whatsapp_phone: "+2348098765432",
+      contact_email: "lister@example.com",
+    };
+
+    db.__query.first
+      .mockResolvedValueOnce(propertyContact)
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(null);
+
+    const result = await propertyService.getPropertyContact(
+      "property-1",
+      { id: "seeker-1", role: "seeker" }
+    );
+
+    expect(result).toEqual({
+      advertiser_name: "Test Lister",
+      phone: "08012345678",
+      whatsapp_phone: "+2348098765432",
+      email: "lister@example.com",
+    });
+    expect(db.__query.select).toHaveBeenCalledWith(
+      "properties.owner_id",
+      "lister_profiles.display_name",
+      "lister_profiles.contact_phone",
+      "lister_profiles.whatsapp_phone",
+      "lister_profiles.contact_email"
+    );
   });
 });

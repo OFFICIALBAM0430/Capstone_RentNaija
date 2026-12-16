@@ -46,12 +46,21 @@ const updateProfile = async (user, data) => {
       (user.role === "agent" && nextType !== "authorised_agent")) {
     throw new ApiError(422, "Lister type must match the account role.");
   }
+  const requiresReapproval = Object.keys(data).some(
+    (field) => field !== "whatsapp_phone"
+  );
+  const reviewFields = requiresReapproval
+    ? {
+        approval_status: "pending",
+        reviewed_by: null,
+        review_notes: null,
+        reviewed_at: null,
+      }
+    : {};
+
   const [profile] = await db("lister_profiles").where({ user_id: user.id }).update({
     ...data,
-    approval_status: "pending",
-    reviewed_by: null,
-    review_notes: null,
-    reviewed_at: null,
+    ...reviewFields,
     updated_at: db.fn.now(),
   }).returning("*");
   return profile;

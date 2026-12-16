@@ -145,8 +145,13 @@ const getPropertyContact = async (id, user) => {
     .where("users.is_active", true)
     .where("users.verification_status", "verified")
     .where("lister_profiles.approval_status", "approved")
-    .select("properties.owner_id", "lister_profiles.display_name",
-      "lister_profiles.contact_phone", "lister_profiles.contact_email")
+    .select(
+      "properties.owner_id",
+      "lister_profiles.display_name",
+      "lister_profiles.contact_phone",
+      "lister_profiles.whatsapp_phone",
+      "lister_profiles.contact_email"
+    )
     .first();
   if (!property) throw new ApiError(404, "Available property not found.");
   if (property.owner_id === user.id) throw new ApiError(422, "You cannot contact yourself about your own property.");
@@ -159,7 +164,7 @@ const getPropertyContact = async (id, user) => {
   return {
     advertiser_name: property.display_name,
     phone: property.contact_phone || null,
-    whatsapp_phone: property.contact_phone || null,
+    whatsapp_phone: property.whatsapp_phone || null,
     email: property.contact_email || null,
   };
 };

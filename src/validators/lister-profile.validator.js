@@ -24,6 +24,13 @@ const listerProfileFields = {
       "string.pattern.base": "contact_phone must be a valid Nigerian phone number (e.g. 08012345678 or +2348012345678)",
     }),
   contact_email: Joi.string().trim().email().max(255).required(),
+  whatsapp_phone: Joi.string()
+    .trim()
+    .pattern(/^(?:0(?:70|80|81|90|91)\d{8}|\+234(?:70|80|81|90|91)\d{8})$/)
+    .required()
+    .messages({
+      "string.pattern.base": "whatsapp_phone must be a valid Nigerian phone number (e.g. 08012345678 or +2348012345678)",
+    }),
   business_address: Joi.string().trim().max(255).allow("", null).custom(rejectHtmlMarkup).messages(plainTextMessages),
 };
 
