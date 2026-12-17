@@ -31,6 +31,24 @@ const login = asyncHandler(async (req, res) => {
     .json(ApiResponse(200, "Login successful.", result));
 });
 
+const forgotPassword = asyncHandler(async (req, res) => {
+  const data = req.validated?.body || req.body;
+  await authService.requestPasswordReset(data);
+
+  return res.status(200).json(ApiResponse(
+    200,
+    "If an account exists for that email, a password reset link has been sent.",
+    {}
+  ));
+});
+
+const resetPassword = asyncHandler(async (req, res) => {
+  const data = req.validated?.body || req.body;
+  await authService.resetPassword(data);
+
+  return res.status(200).json(ApiResponse(200, "Password reset successful. Please log in again.", {}));
+});
+
 const logout = asyncHandler(async (req, res) => {
   await authService.logout({
     userId: req.user.id,
@@ -46,4 +64,6 @@ module.exports = {
   register,
   login,
   logout,
+  forgotPassword,
+  resetPassword,
 };
