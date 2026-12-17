@@ -436,3 +436,24 @@ Allowed `review_status` values:
 
 The backend calls the configured FastAPI service at `POST {DUPLICATE_DETECTION_URL}/search-duplicates` using multipart field `image` and the `x-api-key` header. The uploaded file's multipart filename is the RentNaija `property_images.id` UUID plus its image extension; this preserves the existing one-field request contract while allowing the AI/ML service to associate stored hashes with RentNaija records. The service is expected to return `success: true` and a `matches` array whose entries contain `image_id`, integer `hamming_distance` (0–22), and optional `classification`. The backend resolves matching IDs to Cloudinary URLs and property details from PostgreSQL. Results are limited to the first 10 matches. Configure `DUPLICATE_DETECTION_URL`, `DUPLICATE_DETECTION_API_KEY`, and optional `DUPLICATE_DETECTION_TIMEOUT_MS` in the backend environment. If the service is unavailable or returns an invalid response, the uploaded image remains saved and its detection record is marked failed; image upload is not rejected. Existing-image hash indexing and the AI service's persistent ID-to-hash mapping must be maintained by the AI/ML service.
 
+
+## Terms and Conditions — /terms
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| GET | `/terms/current` | Public | Retrieve current terms, version and draft/published status |
+| GET | `/terms/acceptance` | Authenticated | Retrieve the current user's acceptance status |
+| POST | `/terms/acceptance` | Authenticated | Record explicit acceptance of the current version |
+
+Acceptance request:
+
+```json
+{
+  "terms_version": "1.0.0-draft",
+  "accepted": true
+}
+```
+
+The authenticated user's ID is taken from the verified session, not the request body. The backend records a server-generated timestamp, version, acceptance method, IP address and user-agent. A unique user/version constraint makes repeated submissions idempotent. The API rejects requests unless `accepted` is exactly `true` and the submitted version matches the current version.
+
+**Important:** Version `1.0.0-draft` and its returned copy are provisional placeholders, not approved legal wording. Replace the content, version and effective date after Product/Legal approval. Global route enforcement is not enabled in this delivery; the frontend must first integrate the consent flow and existing-user prompt. See `docs/terms-and-conditions-requirements.md` for cross-team requirements and rollout criteria.
