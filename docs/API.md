@@ -222,17 +222,131 @@ Browse and detail responses expose the structured listing fields where supplied:
 
 The response includes `move_in_cost` with rent, itemised fees, currency and `total_status`. A fee marked not applicable is excluded. The total is returned only when every applicable fee has a confirmed amount; otherwise `total_amount` is `null` and `total_status` is `unconfirmed`. Percentage fees are calculated against the listing's base rent. This avoids presenting an incomplete estimate as a confirmed amount due.
 
-**Status values**
+**Property editing (US-008)**
 
-`draft`, `available`, `unavailable`, `rented`, `deactivated`.
+`PATCH /properties/:id`
 
-The service enforces allowed status transitions. Moving a listing to `available` also requires an approved lister profile.
+Updates only supplied fields. At least one supported field is required; unknown fields are rejected. All fields below are optional in an update request.
 
-**Property photo upload**
+| Field | Joi validation |
+|---|---|
+| `title` | String, trimmed, 5–150 characters |
+| `description` | String, trimmed, 20–5,000 characters |
+| `property_type` | String, trimmed, 2–80 characters |
+| `state` | String, trimmed, 2–100 characters |
+| `city` | String, trimmed, 2–120 characters, or null |
+| `lga` | String, trimmed, 2–100 characters |
+| `area` | String, trimmed, 2–150 characters |
+| `address` | String, max 255 characters; empty string or null allowed |
+| `neighbourhood` | String, max 150 characters; empty string or null allowed |
+| `rent_amount` | Positive number |
+| `rent_period` | String, trimmed, 3–30 characters |
+| `bedrooms`, `bathrooms` | Integers, 0–50 |
+| `toilets` | Integer, 0–50 |
+| `parking_spaces` | Integer, 0–100 |
+| `furnishing_status` | `furnished`, `semi_furnished`, `unfurnished`, or null |
+| `is_serviced`, `is_shared` | Boolean |
+| `plot_size_sqm` | Positive number or null |
+| `plot_size` | Positive number or null; converted to square metres |
+| `plot_size_unit` | `sqm`, `acres`, or `hectares` |
+| `amenities` | Array of strings; maximum 30 items, each max 80 characters |
+| `extra_fees` | Array of fee objects; maximum 30 items (rules below) |
 
-Send multipart form data using field name `images`. The upload middleware accepts JPEG, PNG and WebP, up to 10 images per request and 5 MB per image. The service stores image metadata and uploads the assets to Cloudinary.
+Example:
 
-Property browse/detail responses include image metadata and the listing's `status`, `created_at` and `updated_at` fields.
+```json
+{
+  "title": "Updated 3-Bedroom Apartment",
+  "description": "A spacious apartment with modern fittings and secure parking.",
+  "property_type": "Apartment",
+  "state": "Lagos",
+  "city": "Lagos",
+  "lga": "Ikeja",
+  "area": "Ikeja GRA",
+  "address": "Example Street, Ikeja",
+  "rent_amount": 3500000,
+  "rent_period": "yearly",
+  "bedrooms": 3,
+  "bathrooms": 3,
+  "toilets": 4,
+  "parking_spaces": 2,
+  "furnishing_status": "semi_furnished",
+  "is_serviced": false,
+  "is_shared": false,
+  "amenities": ["fitted kitchen", "security", "parking"],
+  "extra_fees": [
+    {
+      "name": "Agency fee",
+      "applicability": "applicable",
+      "amount_type": "percentage",
+      "amount": 10,
+      "amount_confirmed": true,
+      "description": "Agency fee"
+    }
+  ]
+}
+```
+
+Each `extra_fees` item requires a unique `name` (2–100 characters). Names are unique case-insensitively within the submitted array. `applicability` may be `applicable`, `not_applicable`, or `unknown`; `amount_type` may be `fixed` or `percentage` and defaults to `fixed`; `amount` is a non-negative number or null; `amount_confirmed` is boolean and defaults to false; `description` is optional, max 300 characters, and may be empty or null. The backend only treats an amount as confirmed when `amount_confirmed: true` and an amount is supplied.
+
+The update route returns HTTP 200 with message `Property listing updated successfully.` and the updated property in `data`.
+
+**Listing status management**
+
+`PATCH /properties/:id/status`
+
+Request body:
+
+```json
+{ "status": "available" }
+```
+
+Allowed status values: `draft`, `available`, `unavailable`, `rented`, `deactivated`.
+
+Allowed transitions enforced by the service:
+
+| Current status | Permitted next statuses |
+|---|---|
+| `draft` | `available`, `unavailable`, `deactivated` |
+| `available` | `unavailable`, `rented`, `deactivated` |
+| `unavailable` | `available`, `rented`, `deactivated` |
+| `rented` | `available`, `unavailable`, `deactivated` |
+| `deactivated` | No transitions |
+
+The requested status must be one of the allowed values. The acting user must be a verified landlord or agent and must own the property or have active property-specific authorization. Moving a listing to `available` additionally requires the acting user's lister profile to be approved. An invalid transition returns HTTP 422. Each successful transition is recorded in `property_status_history`; when changing to `available`, `published_at` is set if it was previously null. The controller returns HTTP 200 with message `Property listing status updated.` and the updated property.
+
+**Agent authorization for one property**
+
+`POST /properties/:id/agents/:agentId/authorization`
+
+No request body is required. Supply the property UUID and agent UUID as route parameters.
+
+Only the verified landlord who owns the specified property can grant authorization. The target user must exist, be active, have role `agent`, have `verification_status: verified`, and have an approved lister profile whose `lister_type` is `authorised_agent`. The authorization applies only to that property. Repeating the grant reactivates an existing authorization row for the same property-agent pair.
+
+Success: HTTP 200, message `Agent authorised to manage this property.`, and the authorization record in `data`.
+
+Revoke access with `DELETE /properties/:id/agents/:agentId/authorization`; no request body is required. Only the verified owning landlord can revoke an active authorization. Revocation sets `revoked_at`; it does not delete the authorization row.
+
+**Property photo deletion**
+
+`DELETE /properties/:id/images/:imageId`
+
+No request body is required. Both route parameters must be UUIDs. The authenticated user must be a verified property owner or an agent with active authorization for that property. The image must belong to the specified property.
+
+Success: HTTP 200:
+
+```json
+{
+  "statusCode": 200,
+  "success": true,
+  "message": "Property photo deleted successfully.",
+  "data": {
+    "id": "IMAGE_UUID"
+  }
+}
+```
+
+If the image is not found under the specified property, the API returns 404. The database image record is deleted before Cloudinary cleanup is attempted. If Cloudinary deletion fails, the API still returns success; the remote asset may require separate cleanup.
 
 ### 4.6 Seeker Requests — `/seeker-requests`
 
