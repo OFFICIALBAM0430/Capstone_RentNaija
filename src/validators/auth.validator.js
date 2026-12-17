@@ -28,6 +28,15 @@ const registerSchema = Joi.object({
     .default("seeker"),
 });
 
+const forgotPasswordSchema = Joi.object({
+  email: Joi.string().trim().lowercase().email().max(150).required(),
+}).required();
+
+const resetPasswordSchema = Joi.object({
+  token: Joi.string().hex().length(64).required(),
+  new_password: passwordSchema,
+}).required();
+
 const loginSchema = Joi.object({
   email: Joi.string().trim().lowercase().email().max(150).required(),
   password: Joi.string().required(),
@@ -36,4 +45,6 @@ const loginSchema = Joi.object({
 module.exports = {
   registerSchema,
   loginSchema,
+  forgotPasswordSchema,
+  resetPasswordSchema,
 };
