@@ -76,6 +76,8 @@ All paths below are relative to `/api/v1`.
 | POST | `/auth/register` | Public | Register a user |
 | POST | `/auth/login` | Public | Authenticate user |
 | POST | `/auth/logout` | Authenticated | End current authenticated session/token |
+| POST | `/auth/forgot-password` | Public; rate limited | Request a password-reset email; response does not disclose whether the email is registered |
+| POST | `/auth/reset-password` | Public; rate limited | Set a new password using a single-use reset token |
 
 **Registration body**
 
@@ -98,6 +100,30 @@ All paths below are relative to `/api/v1`.
 ```
 
 The login controller returns the authentication service result. Use the token field returned by the live API as the bearer token; do not assume token naming without checking that response.
+
+**Forgot password body**
+
+```json
+{ "email": "user@example.com" }
+```
+
+Returns HTTP 200 with the same generic message whether or not the account exists:
+`If an account exists for that email, a password reset link has been sent.`
+
+**Reset password body**
+
+```json
+{
+  "token": "64-character-reset-token-from-email",
+  "new_password": "NewSecurePass123"
+}
+```
+
+The reset token is single-use, expires after 30 minutes, and is stored only as a SHA-256 hash. A successful reset revokes all existing login sessions. The new password follows the registration rule: 8–128 characters with at least one letter and one number. Invalid, expired or already-used tokens return HTTP 400. Both endpoints have additional route-level rate limits.
+
+**Brevo configuration**
+
+Configure `BREVO_API_KEY`, `EMAIL_FROM`, `EMAIL_FROM_NAME` and `FRONTEND_URL` in the backend environment. The sender address must be registered/verified in Brevo. The frontend must provide a `/reset-password` page that reads the `token` query parameter and submits it with `new_password` to `POST /api/v1/auth/reset-password`. The API can return the generic forgot-password response while email delivery is unavailable; verify Brevo configuration and delivery before production use.
 
 ### 4.3 Users — `/users`
 
