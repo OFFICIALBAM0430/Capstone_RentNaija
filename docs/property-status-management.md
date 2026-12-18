@@ -1,4 +1,4 @@
-# Property Listing Availability and Status (US-009)
+# Property Listing Availability and Status
 
 All routes are mounted under `/api/v1/properties`. Authenticated routes require a valid Bearer access token.
 
