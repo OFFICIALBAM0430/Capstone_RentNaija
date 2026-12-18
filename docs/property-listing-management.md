@@ -1,4 +1,4 @@
-# Property Listing Management (US-008)
+# Property Listing Management
 
 **Implementation reference:** This document reflects the routes, Joi validation and service rules currently implemented on `main`.
 
