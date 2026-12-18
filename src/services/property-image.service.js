@@ -34,8 +34,7 @@ const uploadPropertyImages = async (propertyId, user, files = []) => {
       // Best-effort advisory detection. A FastAPI outage must not fail the upload.
       try {
         await duplicatePhotoReviewService.detectDuplicatePhoto(record, file);
-      } catch (error) {
-      }
+      } catch {}
     }
     return uploaded;
   } catch (error) {
