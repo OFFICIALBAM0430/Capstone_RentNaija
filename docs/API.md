@@ -530,7 +530,7 @@ This document does not claim that every endpoint has been independently exercise
 
 When implementation and this document differ, the current backend code is authoritative. Update this document whenever routes, validation rules, role checks, response formats or business rules change.
 
-## Admin duplicate-photo review (US-020)
+## Admin duplicate-photo review
 
 All endpoints below require a valid administrator Bearer token. Similarity results are advisory only; they are not proof of fraud and do not automatically reject, hide, or deactivate a listing.
 
