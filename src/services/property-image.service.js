@@ -35,7 +35,6 @@ const uploadPropertyImages = async (propertyId, user, files = []) => {
       try {
         await duplicatePhotoReviewService.detectDuplicatePhoto(record, file);
       } catch (error) {
-        // Detection failures are isolated from the core property-image upload flow.
       }
     }
     return uploaded;
