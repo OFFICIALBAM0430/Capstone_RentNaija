@@ -98,15 +98,22 @@ const saveProperty = async (userId, propertyId) => {
 
   if (existing) throw new ApiError(409, "This property is already saved.");
 
-  const [saved] = await db("saved_properties")
-    .insert({ user_id: userId, property_id: propertyId })
-    .returning(["id", "user_id", "property_id", "created_at"]);
+  try {
+    const [saved] = await db("saved_properties")
+      .insert({ user_id: userId, property_id: propertyId })
+      .returning(["id", "user_id", "property_id", "created_at"]);
 
-  return {
-    id: saved.id,
-    property_id: saved.property_id,
-    saved_at: saved.created_at,
-  };
+    return {
+      id: saved.id,
+      property_id: saved.property_id,
+      saved_at: saved.created_at,
+    };
+  } catch (error) {
+    if (error.code === "23505") {
+      throw new ApiError(409, "This property is already saved.");
+    }
+    throw error;
+  }
 };
 
 const removeSavedProperty = async (userId, propertyId) => {
