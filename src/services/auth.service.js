@@ -125,7 +125,6 @@ const requestPasswordReset = async ({ email }) => {
   const cleanEmail = email.trim().toLowerCase();
   const user = await db("users").where({ email: cleanEmail }).first();
 
-  // Keep the public response identical for known and unknown email addresses.
   if (!user || !user.is_active) return;
 
   const rawToken = randomBytes(32).toString("hex");
