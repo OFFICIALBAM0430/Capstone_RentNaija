@@ -104,7 +104,12 @@ const chat = async (messages) => {
         contents,
         config: { systemInstruction: SYSTEM, tools }
       });
-    } catch {
+    } catch (cause) {
+      console.error("Gemini request failed:", {
+        name: cause.name,
+        message: cause.message,
+        status: cause.status || cause.statusCode || null
+      });
       const error = new Error("The assistant is temporarily unavailable.");
       error.statusCode = 502;
       throw error;
