@@ -9,7 +9,6 @@ const listDuplicatePhotoFlags = async ({ detection_status, review_status, page =
   const applyFilters = (query) => {
     if (detection_status) query.where("checks.detection_status", detection_status);
     if (review_status) query.where("checks.review_status", review_status);
-    // The review queue should contain actual potential matches, not every clean upload.
     if (detection_status !== "failed") {
       query.whereExists(function () {
         this.select(db.raw("1"))
@@ -86,11 +85,6 @@ const getDuplicatePhotoFlag = async (id) => {
   };
 };
 
-/**
- * Calls the optional FastAPI pHash service for an already-persisted property image.
- * The UUID is carried as the uploaded filename because the agreed API currently
- * accepts only one multipart field: "image".
- */
 const detectDuplicatePhoto = async (image, file) => {
   const serviceUrl = process.env.DUPLICATE_DETECTION_URL;
   if (!serviceUrl) return { skipped: true, reason: "Duplicate detection service is not configured." };
@@ -169,7 +163,6 @@ const detectDuplicatePhoto = async (image, file) => {
       failure_reason: String(error.message || "Duplicate detection failed.").slice(0, 1000),
       updated_at: db.fn.now(),
     }).catch(() => null);
-    // Detection is advisory and must never roll back a successful property image upload.
     return { check_id: checkId, failed: true };
   }
 };
