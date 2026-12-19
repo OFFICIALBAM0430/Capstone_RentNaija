@@ -123,7 +123,6 @@ const getProperty = async (id) => {
   property.views_count = Number(property.views_count || 0) + 1;
   const imagesByProperty = await propertyImageService.listImagesByPropertyIds([id]);
 
-  // Keep the internal account foreign key out of the public property response.
   const { owner_id, ...publicProperty } = property;
   const images = imagesByProperty[id] || [];
   return { ...publicProperty, images, photo_count: images.length, video_available: false,
