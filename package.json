@@ -31,7 +31,8 @@
     "knex": "^3.3.0",
     "morgan": "^1.12.1",
     "multer": "^2.5.0",
-    "pg": "^8.23.1"
+    "pg": "^8.23.1",
+    "@google/genai": "^1.30.0"
   },
   "devDependencies": {
     "eslint": "^10.16.0",
