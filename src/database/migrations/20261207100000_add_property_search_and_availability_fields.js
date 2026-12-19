@@ -1,8 +1,3 @@
-/**
- * Add the listing attributes and freshness controls required by property search.
- * Existing listings are deliberately left unconfirmed: an edit timestamp is not
- * evidence that an advertiser has reconfirmed availability.
- */
 exports.up = async function (knex) {
   await knex.schema.alterTable("properties", (table) => {
     table.string("neighbourhood", 150).nullable();
