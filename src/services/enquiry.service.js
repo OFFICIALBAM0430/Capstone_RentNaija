@@ -144,8 +144,6 @@ const updateEnquiry = async (id, user, data) => {
   }
 
   if (canRespond) {
-    // A delegated agent is a separate party to the conversation. Check blocks
-    // against both the property owner and the agent who is actually responding.
     await assertNotBlocked(enquiry.seeker_id, enquiry.lister_id);
     if (user.id !== enquiry.lister_id) {
       await assertNotBlocked(enquiry.seeker_id, user.id);
