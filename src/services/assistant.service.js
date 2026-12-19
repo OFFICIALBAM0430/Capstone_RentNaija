@@ -1,7 +1,6 @@
 const { GoogleGenAI, Type } = require("@google/genai");
 const fs = require("fs");
 const path = require("path");
-const Joi = require("joi");
 const propertyService = require("./property.service");
 const { propertySearchSchema } = require("../validators/property.validator");
 
