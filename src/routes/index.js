@@ -8,6 +8,7 @@ const seekerRequestRoutes = require("./seeker-request.routes");
 const enquiryRoutes = require("./enquiry.routes");
 const reportRoutes = require("./report.routes");
 const termsRoutes = require("./terms.routes");
+const assistantRoutes = require("./assistant.routes");
 
 const router = express.Router();
 router.use("/auth", authRoutes);
@@ -19,4 +20,5 @@ router.use("/seeker-requests", seekerRequestRoutes);
 router.use("/enquiries", enquiryRoutes);
 router.use("/reports", reportRoutes);
 router.use("/terms", termsRoutes);
+router.use("/assistant", assistantRoutes);
 module.exports = router;
