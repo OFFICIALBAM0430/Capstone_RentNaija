@@ -1,8 +1,3 @@
-/**
- * Complete the Property Management MVP data contract from the 7 Dec 2026
- * product benchmark: publication tracking, detail views and structured fees.
- * Plot sizes remain canonical square metres; API inputs may use sqm/acres/hectares.
- */
 exports.up = async function (knex) {
   const has = (column) => knex.schema.hasColumn("properties", column);
   if (!(await has("city"))) await knex.schema.alterTable("properties", (t) => t.string("city", 120).nullable());
