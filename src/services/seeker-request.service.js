@@ -73,7 +73,6 @@ const updateMySeekerRequest = async (id, userId, data) => {
   if (existing.seeker_id !== userId) throw new ApiError(403, "You can only update your own requests.");
   if (existing.status !== "open") throw new ApiError(422, "Closed requests cannot be edited.");
 
-  // Validate the effective range, including values retained from the existing record.
   const effectiveMinBudget = data.min_budget !== undefined ? data.min_budget : existing.min_budget;
   const effectiveMaxBudget = data.max_budget !== undefined ? data.max_budget : existing.max_budget;
   if (
