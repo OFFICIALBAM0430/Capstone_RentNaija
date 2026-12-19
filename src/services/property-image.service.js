@@ -31,7 +31,6 @@ const uploadPropertyImages = async (propertyId, user, files = []) => {
       uploaded.push(record);
       await db("property_images").insert(record);
 
-      // Best-effort advisory detection. A FastAPI outage must not fail the upload.
       try {
         await duplicatePhotoReviewService.detectDuplicatePhoto(record, file);
       } catch {}
@@ -61,7 +60,6 @@ const deletePropertyImage = async (propertyId, imageId, user) => {
   try {
     await cloudinary.uploader.destroy(image.public_id);
   } catch (error) {
-    // The deleted metadata prevents serving the image; remote cleanup can be retried separately.
   }
   return { id: image.id };
 };
