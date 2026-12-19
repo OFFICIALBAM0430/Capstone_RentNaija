@@ -9,6 +9,7 @@ const enquiryRoutes = require("./enquiry.routes");
 const reportRoutes = require("./report.routes");
 const termsRoutes = require("./terms.routes");
 const assistantRoutes = require("./assistant.routes");
+const savedPropertyRoutes = require("./saved-property.routes");
 
 const router = express.Router();
 router.use("/auth", authRoutes);
@@ -21,4 +22,5 @@ router.use("/enquiries", enquiryRoutes);
 router.use("/reports", reportRoutes);
 router.use("/terms", termsRoutes);
 router.use("/assistant", assistantRoutes);
+router.use("/saved-properties", savedPropertyRoutes);
 module.exports = router;
