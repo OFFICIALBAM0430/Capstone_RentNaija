@@ -12,7 +12,8 @@
     "test": "jest --runInBand",
     "lint": "eslint .",
     "format": "prettier --write .",
-    "admin:create": "node scripts/createAdmin.js"
+    "admin:create": "node scripts/createAdmin.js",
+    "admin:promote": "node scripts/promoteAdmin.js"
   },
   "keywords": [],
   "author": "",
