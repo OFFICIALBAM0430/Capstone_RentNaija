@@ -5,7 +5,7 @@ const propertyService = require("./property.service");
 const { propertySearchSchema } = require("../validators/property.validator");
 
 const FAQ = fs.readFileSync(path.join(__dirname, "../data/rentnaija-assistant-faq.md"), "utf8");
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const SYSTEM = `You are the RentNaija assistant. You only help with finding rental listings and questions about using RentNaija safely.
 
 Rules:
