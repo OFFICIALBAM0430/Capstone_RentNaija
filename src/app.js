@@ -1,4 +1,3 @@
-
 const express = require("express");
 const cors = require("cors");
 const helmet = require("helmet");
@@ -12,6 +11,14 @@ const notFoundMiddleware = require("./middleware/not-found.middleware");
 const app = express();
 
 app.set("trust proxy", 1);
+
+app.use((req, res, next) => {
+  const queryIndex = req.url.indexOf("?");
+  const pathname = queryIndex === -1 ? req.url : req.url.slice(0, queryIndex);
+  const query = queryIndex === -1 ? "" : req.url.slice(queryIndex);
+  req.url = pathname.replace(/\/{2,}/g, "/") + query;
+  next();
+});
 
 app.use(helmet());
 app.use(cors());
@@ -35,6 +42,18 @@ const apiLimiter = rateLimit({
 });
 
 app.use("/api", apiLimiter);
+
+app.get("/", (req, res) => {
+  res.status(200).json({
+    success: true,
+    name: "RentNaija API",
+    message: "RentNaija backend is running",
+    endpoints: {
+      health: "/api/health",
+      api: "/api/v1",
+    },
+  });
+});
 
 app.get("/api/health", (req, res) => {
   res.status(200).json({
