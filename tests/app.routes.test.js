@@ -1,5 +1,7 @@
 process.env.NODE_ENV = "test";
 
+jest.mock("../src/config/database", () => jest.fn());
+
 const request = require("supertest");
 const app = require("../src/app");
 
