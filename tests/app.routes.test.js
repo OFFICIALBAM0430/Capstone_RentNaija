@@ -1,4 +1,5 @@
 process.env.NODE_ENV = "test";
+process.env.JWT_SECRET = "rentnaija-test-secret-only";
 
 jest.mock("../src/config/database", () => jest.fn());
 
